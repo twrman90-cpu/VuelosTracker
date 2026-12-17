@@ -1,4 +1,4 @@
-name: Compilar APK
+name: Compilar APK v2.1
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: Crear archivos del proyecto Android
+      - name: Crear archivos del proyecto Android v2.1
         run: |
           mkdir -p app/src/main/java/com/example/vuelostracker
           mkdir -p app/src/main/res/layout
@@ -68,8 +68,8 @@ jobs:
                   applicationId "com.example.vuelostracker"
                   minSdk 24
                   targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 3
+                  versionName "2.1"
               }
           }
           EOF
@@ -79,6 +79,10 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.WAKE_LOCK" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+              <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
               <application
                   android:label="VuelosTracker"
                   android:theme="@android:style/Theme.Material.Light">
@@ -88,6 +92,10 @@ jobs:
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
+                  <service
+                      android:name=".FlightTrackerService"
+                      android:exported="false"
+                      android:foregroundServiceType="dataSync" />
                   <receiver android:name=".FlightAlarmReceiver" android:exported="false" />
               </application>
           </manifest>
@@ -95,44 +103,93 @@ jobs:
 
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
-          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+          <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:orientation="vertical"
-              android:padding="20dp">
+              android:fillViewport="true"
+              android:background="#F7F9FC">
 
-              <TextView
+              <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
-                  android:text="Seguimiento de Vuelos"
-                  android:textSize="24sp"
-                  android:textStyle="bold"
-                  android:gravity="center"
-                  android:layout_marginTop="20dp"
-                  android:layout_marginBottom="20dp"/>
+                  android:orientation="vertical"
+                  android:padding="16dp">
 
-              <EditText
-                  android:id="@+id/editFlight"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:hint="Ej: CM345 o AA1024"
-                  android:inputType="textCapCharacters"
-                  android:layout_marginBottom="15dp"/>
+                  <TextView
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="✈️ Seguimiento de Vuelos"
+                      android:textSize="24sp"
+                      android:textStyle="bold"
+                      android:textColor="#1A2B3C"
+                      android:gravity="center"
+                      android:layout_marginTop="8dp"
+                      android:layout_marginBottom="16dp"/>
 
-              <Button
-                  android:id="@+id/btnTrack"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:text="Seguir este vuelo"/>
+                  <EditText
+                      android:id="@+id/editFlight"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:hint="Ej: CM345, SHH3914, AA1024"
+                      android:inputType="textCapCharacters"
+                      android:singleLine="true"
+                      android:background="#FFFFFF"
+                      android:padding="12dp"
+                      android:layout_marginBottom="10dp"/>
 
-              <TextView
-                  android:id="@+id/tvStatus"
-                  android:layout_width="match_parent"
-                  android:layout_height="wrap_content"
-                  android:text="Ingresa un número de vuelo"
-                  android:textSize="16sp"
-                  android:layout_marginTop="20dp"/>
-          </LinearLayout>
+                  <Button
+                      android:id="@+id/btnTrack"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="➕ Seguir este vuelo"
+                      android:layout_marginBottom="10dp"/>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="horizontal"
+                      android:layout_marginBottom="10dp">
+
+                      <Button
+                          android:id="@+id/btnRefresh"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:text="🔄 Actualizar"
+                          android:layout_marginEnd="6dp"/>
+
+                      <Button
+                          android:id="@+id/btnTest"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:text="🔔 Probar aviso"
+                          android:layout_marginStart="6dp"/>
+                  </LinearLayout>
+
+                  <Button
+                      android:id="@+id/btnClear"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="🛑 Detener todos"
+                      android:layout_marginBottom="12dp"/>
+
+                  <TextView
+                      android:id="@+id/tvStatus"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="Ingresa un número de vuelo"
+                      android:textSize="13sp"
+                      android:textColor="#5A6B7B"
+                      android:layout_marginBottom="12dp"/>
+
+                  <LinearLayout
+                      android:id="@+id/llFlights"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical"/>
+              </LinearLayout>
+          </ScrollView>
           EOF
 
           cat << 'EOF' > app/src/main/java/com/example/vuelostracker/MainActivity.java
@@ -146,11 +203,15 @@ jobs:
           import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
           import android.os.Build;
           import android.os.Bundle;
           import android.view.View;
           import android.widget.Button;
           import android.widget.EditText;
+          import android.widget.LinearLayout;
           import android.widget.TextView;
           import android.widget.Toast;
 
@@ -158,16 +219,32 @@ jobs:
           import org.json.JSONObject;
 
           import java.io.BufferedReader;
+          import java.io.InputStream;
           import java.io.InputStreamReader;
           import java.net.HttpURLConnection;
           import java.net.URL;
+          import java.text.SimpleDateFormat;
+          import java.util.ArrayList;
+          import java.util.Date;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.zip.GZIPInputStream;
 
           public class MainActivity extends Activity {
 
               EditText editFlight;
-              Button btnTrack;
+              Button btnTrack, btnRefresh, btnTest, btnClear;
               TextView tvStatus;
+              LinearLayout llFlights;
               SharedPreferences prefs;
+
+              public static class FlightInfo {
+                  public String flight;
+                  public boolean found;
+                  public String callsign = "";
+                  public String extra = "";
+                  public String rawSummary = "";
+              }
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
@@ -176,60 +253,157 @@ jobs:
 
                   editFlight = findViewById(R.id.editFlight);
                   btnTrack = findViewById(R.id.btnTrack);
+                  btnRefresh = findViewById(R.id.btnRefresh);
+                  btnTest = findViewById(R.id.btnTest);
+                  btnClear = findViewById(R.id.btnClear);
                   tvStatus = findViewById(R.id.tvStatus);
+                  llFlights = findViewById(R.id.llFlights);
                   prefs = getSharedPreferences("vuelos", MODE_PRIVATE);
 
                   if (Build.VERSION.SDK_INT >= 33) {
                       requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
                   }
 
-                  crearCanalNotificacion();
-
-                  String guardado = prefs.getString("ultimo_vuelo", "");
-                  if (!guardado.isEmpty()) {
-                      editFlight.setText(guardado);
-                      tvStatus.setText("Último vuelo seguido: " + guardado);
-                  }
+                  asegurarCanal(this);
 
                   btnTrack.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
-                          String vuelo = editFlight.getText().toString().toUpperCase().trim();
+                          String vuelo = editFlight.getText().toString().toUpperCase(Locale.US).trim();
                           if (vuelo.isEmpty()) {
                               Toast.makeText(MainActivity.this, "Escribe un número de vuelo", Toast.LENGTH_SHORT).show();
                               return;
                           }
-                          prefs.edit().putString("ultimo_vuelo", vuelo).apply();
-                          tvStatus.setText("Buscando vuelo " + vuelo + "...");
-                          programarAlarma(MainActivity.this, vuelo);
-                          buscarVuelo(vuelo);
+                          agregarVuelo(vuelo);
+                          editFlight.setText("");
+                          programarAlarma(MainActivity.this);
+                          iniciarServicio();
+                          actualizarTodo();
                       }
                   });
+
+                  btnRefresh.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          actualizarTodo();
+                      }
+                  });
+
+                  btnTest.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          notificar(MainActivity.this, "Prueba de aviso ✈️", "Las notificaciones de VuelosTracker funcionan correctamente.");
+                          Toast.makeText(MainActivity.this, "Notificación de prueba enviada", Toast.LENGTH_SHORT).show();
+                      }
+                  });
+
+                  btnClear.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          prefs.edit().remove("vuelos_lista").apply();
+                          detenerServicioYAlarma();
+                          llFlights.removeAllViews();
+                          tvStatus.setText("Seguimiento detenido. Agrega un vuelo nuevo.");
+                          Toast.makeText(MainActivity.this, "Todos los vuelos quitados", Toast.LENGTH_SHORT).show();
+                      }
+                  });
+
+                  List<String> iniciales = getVuelos();
+                  if (!iniciales.isEmpty()) {
+                      iniciarServicio();
+                      programarAlarma(this);
+                      actualizarTodo();
+                  } else {
+                      mostrarLista(new ArrayList<FlightInfo>());
+                  }
               }
 
-              private void programarAlarma(Context ctx, String vuelo) {
+              private void iniciarServicio() {
+                  Intent svc = new Intent(this, FlightTrackerService.class);
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      startForegroundService(svc);
+                  } else {
+                      startService(svc);
+                  }
+              }
+
+              private void detenerServicioYAlarma() {
+                  stopService(new Intent(this, FlightTrackerService.class));
+                  AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+                  Intent i = new Intent(this, FlightAlarmReceiver.class);
+                  PendingIntent pi = PendingIntent.getBroadcast(this, 100, i,
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  am.cancel(pi);
+              }
+
+              private List<String> getVuelos() {
+                  List<String> lista = new ArrayList<String>();
+                  String raw = prefs.getString("vuelos_lista", "");
+                  if (raw == null || raw.trim().isEmpty()) return lista;
+                  String[] partes = raw.split(",");
+                  for (String p : partes) {
+                      String v = p.trim().toUpperCase(Locale.US);
+                      if (!v.isEmpty() && !lista.contains(v)) lista.add(v);
+                  }
+                  return lista;
+              }
+
+              private void guardarVuelos(List<String> lista) {
+                  StringBuilder sb = new StringBuilder();
+                  for (int i = 0; i < lista.size(); i++) {
+                      if (i > 0) sb.append(",");
+                      sb.append(lista.get(i));
+                  }
+                  prefs.edit().putString("vuelos_lista", sb.toString()).apply();
+              }
+
+              private void agregarVuelo(String vuelo) {
+                  List<String> lista = getVuelos();
+                  if (!lista.contains(vuelo)) {
+                      lista.add(vuelo);
+                      guardarVuelos(lista);
+                  }
+              }
+
+              private void programarAlarma(Context ctx) {
                   AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
                   Intent i = new Intent(ctx, FlightAlarmReceiver.class);
-                  i.putExtra("vuelo", vuelo);
                   PendingIntent pi = PendingIntent.getBroadcast(ctx, 100, i,
                           PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  long intervalo = 5 * 60 * 1000L;
                   am.setInexactRepeating(AlarmManager.RTC_WAKEUP,
-                          System.currentTimeMillis() + 60000,
-                          AlarmManager.INTERVAL_HALF_HOUR, pi);
+                          System.currentTimeMillis() + intervalo,
+                          intervalo, pi);
               }
 
-              private void buscarVuelo(final String vuelo) {
+              private void actualizarTodo() {
+                  final List<String> vuelos = getVuelos();
+                  if (vuelos.isEmpty()) {
+                      tvStatus.setText("No hay vuelos en seguimiento.");
+                      mostrarLista(new ArrayList<FlightInfo>());
+                      return;
+                  }
+                  tvStatus.setText("Consultando " + vuelos.size() + " vuelo(s)...");
                   new Thread(new Runnable() {
                       @Override
                       public void run() {
-                          String resultado = consultarOpenSky(vuelo);
-                          final String msg = resultado;
+                          final List<FlightInfo> infos = consultarOpenSkyMulti(vuelos);
                           runOnUiThread(new Runnable() {
                               @Override
                               public void run() {
-                                  tvStatus.setText(msg);
-                                  if (msg.startsWith("Vuelo encontrado")) {
-                                      notificar("Seguimiento activo", msg);
+                                  mostrarLista(infos);
+                                  String hora = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
+                                  tvStatus.setText("Última actualización: " + hora + " (auto cada 5 min)");
+                                  for (int i = 0; i < infos.size(); i++) {
+                                      FlightInfo info = infos.get(i);
+                                      String key = "estado_" + info.flight;
+                                      String anterior = prefs.getString(key, "");
+                                      if (!info.rawSummary.equals(anterior)) {
+                                          prefs.edit().putString(key, info.rawSummary).apply();
+                                          if (info.found || (anterior != null && !anterior.isEmpty())) {
+                                              notificar(MainActivity.this, "Vuelo " + info.flight, info.extra);
+                                          }
+                                      }
                                   }
                               }
                           });
@@ -237,13 +411,73 @@ jobs:
                   }).start();
               }
 
-              public static String consultarOpenSky(String vuelo) {
+              private void mostrarLista(List<FlightInfo> infos) {
+                  llFlights.removeAllViews();
+                  if (infos == null || infos.isEmpty()) {
+                      TextView vacio = new TextView(this);
+                      vacio.setText("No hay vuelos guardados todavía.");
+                      vacio.setTextColor(Color.parseColor("#6B7C8C"));
+                      vacio.setTextSize(15f);
+                      vacio.setPadding(8, 8, 8, 8);
+                      llFlights.addView(vacio);
+                      return;
+                  }
+                  for (int i = 0; i < infos.size(); i++) {
+                      FlightInfo info = infos.get(i);
+                      TextView card = new TextView(this);
+                      card.setText(info.flight + " ✈️\n\n" + info.extra);
+                      card.setTextSize(15f);
+                      card.setTextColor(Color.parseColor("#1F2D3D"));
+                      card.setTypeface(Typeface.DEFAULT);
+                      card.setPadding(28, 24, 28, 24);
+                      card.setLineSpacing(4f, 1.1f);
+
+                      GradientDrawable bg = new GradientDrawable();
+                      bg.setColor(Color.WHITE);
+                      bg.setCornerRadius(28f);
+                      bg.setStroke(2, Color.parseColor("#DCE3EA"));
+                      card.setBackground(bg);
+
+                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                              LinearLayout.LayoutParams.MATCH_PARENT,
+                              LinearLayout.LayoutParams.WRAP_CONTENT);
+                      lp.setMargins(0, 0, 0, 24);
+                      card.setLayoutParams(lp);
+                      llFlights.addView(card);
+                  }
+              }
+
+              public static List<FlightInfo> consultarOpenSkyMulti(List<String> vuelos) {
+                  List<FlightInfo> resultados = new ArrayList<FlightInfo>();
+                  for (int i = 0; i < vuelos.size(); i++) {
+                      FlightInfo fi = new FlightInfo();
+                      fi.flight = vuelos.get(i).toUpperCase(Locale.US);
+                      fi.found = false;
+                      fi.rawSummary = "No localizado en vuelo ahora mismo.";
+                      fi.extra = "🔎 No localizado en vuelo ahora.\nSe revisará automáticamente cada 5 min.";
+                      resultados.add(fi);
+                  }
+
                   try {
                       URL url = new URL("https://opensky-network.org/api/states/all");
                       HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                       conn.setConnectTimeout(15000);
-                      conn.setReadTimeout(15000);
-                      BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                      conn.setReadTimeout(20000);
+                      conn.setRequestProperty("Accept-Encoding", "gzip");
+                      int code = conn.getResponseCode();
+                      if (code != 200) {
+                          for (int i = 0; i < resultados.size(); i++) {
+                              FlightInfo fi = resultados.get(i);
+                              fi.rawSummary = "HTTP " + code;
+                              fi.extra = "⚠️ Servidor respondió HTTP " + code + "\nSe reintentará en 5 min.";
+                          }
+                          return resultados;
+                      }
+                      InputStream is = conn.getInputStream();
+                      if ("gzip".equalsIgnoreCase(conn.getContentEncoding())) {
+                          is = new GZIPInputStream(is);
+                      }
+                      BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
                       StringBuilder sb = new StringBuilder();
                       String line;
                       while ((line = br.readLine()) != null) sb.append(line);
@@ -254,47 +488,213 @@ jobs:
                       if (states != null) {
                           for (int i = 0; i < states.length(); i++) {
                               JSONArray s = states.getJSONArray(i);
-                              String callsign = s.optString(1, "").trim().toUpperCase();
-                              if (callsign.contains(vuelo) || (vuelo.contains(callsign) && !callsign.isEmpty())) {
-                                  String pais = s.optString(2, "Desconocido");
-                                  double alt = s.optDouble(7, 0.0);
-                                  double vel = s.optDouble(9, 0.0);
-                                  return "Vuelo encontrado: " + callsign + "\nPaís: " + pais +
-                                          "\nAltitud: " + String.format("%.0f", alt) + " m" +
-                                          "\nVelocidad: " + String.format("%.0f", vel) + " m/s";
+                              String callsign = s.optString(1, "").trim().toUpperCase(Locale.US);
+                              if (callsign.isEmpty()) continue;
+
+                              for (int j = 0; j < resultados.size(); j++) {
+                                  FlightInfo fi = resultados.get(j);
+                                  if (fi.found) continue;
+                                  if (callsign.equals(fi.flight) || callsign.contains(fi.flight) || fi.flight.contains(callsign)) {
+                                      String pais = s.optString(2, "Desconocido");
+                                      double lon = s.optDouble(5, 0.0);
+                                      double lat = s.optDouble(6, 0.0);
+                                      double alt = s.optDouble(7, 0.0);
+                                      boolean enTierra = s.optBoolean(8, false);
+                                      double vel = s.optDouble(9, 0.0);
+                                      double rumbo = s.optDouble(10, 0.0);
+                                      double vrate = s.optDouble(11, 0.0);
+                                      long lastContact = s.optLong(4, 0L);
+                                      String horaContacto = lastContact > 0 ?
+                                              new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(lastContact * 1000L)) : "--";
+
+                                      double velKmh = vel * 3.6;
+                                      String estado = enTierra ? "En tierra 🛬" : "En vuelo 🛫";
+                                      StringBuilder detalle = new StringBuilder();
+                                      detalle.append("Identificador: ").append(callsign).append("\n");
+                                      detalle.append("Estado: ").append(estado).append("\n");
+                                      detalle.append("País: ").append(pais).append("\n");
+                                      detalle.append("Altitud: ").append(String.format(Locale.US, "%.0f m", alt)).append("\n");
+                                      detalle.append("Velocidad: ").append(String.format(Locale.US, "%.0f km/h (%.0f m/s)", velKmh, vel)).append("\n");
+                                      detalle.append("Rumbo: ").append(String.format(Locale.US, "%.0f°", rumbo)).append("\n");
+                                      detalle.append("Vel. vertical: ").append(String.format(Locale.US, "%.1f m/s", vrate)).append("\n");
+                                      detalle.append("Posición: ").append(String.format(Locale.US, "%.4f, %.4f", lat, lon)).append("\n");
+                                      detalle.append("Última señal: ").append(horaContacto);
+
+                                      fi.found = true;
+                                      fi.callsign = callsign;
+                                      fi.extra = detalle.toString();
+                                      fi.rawSummary = detalle.toString();
+                                  }
                               }
                           }
                       }
-                      return "No se encontró " + vuelo + " en vuelo ahora mismo. Se revisará cada 30 min.";
                   } catch (Exception e) {
-                      return "Error de conexión: " + e.getMessage();
+                      for (int i = 0; i < resultados.size(); i++) {
+                          FlightInfo fi = resultados.get(i);
+                          fi.found = false;
+                          fi.rawSummary = "Error de conexión: " + e.getMessage();
+                          fi.extra = "⚠️ Error de conexión:\n" + e.getMessage();
+                      }
                   }
+                  return resultados;
               }
 
-              private void crearCanalNotificacion() {
+              public static void asegurarCanal(Context ctx) {
                   if (Build.VERSION.SDK_INT >= 26) {
-                      NotificationChannel ch = new NotificationChannel("vuelos", "Vuelos", NotificationManager.IMPORTANCE_DEFAULT);
-                      NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      NotificationChannel ch = new NotificationChannel("vuelos", "Vuelos", NotificationManager.IMPORTANCE_HIGH);
+                      ch.setDescription("Avisos de cambios de vuelos");
                       nm.createNotificationChannel(ch);
+
+                      NotificationChannel bg = new NotificationChannel("vuelos_bg", "Seguimiento activo", NotificationManager.IMPORTANCE_LOW);
+                      bg.setDescription("Aviso fijo mientras se revisan vuelos");
+                      nm.createNotificationChannel(bg);
                   }
               }
 
-              private void notificar(String titulo, String texto) {
-                  NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
-                  Intent i = new Intent(this, MainActivity.class);
-                  PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE);
+              public static void notificar(Context ctx, String titulo, String texto) {
+                  asegurarCanal(ctx);
+                  NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                  Intent i = new Intent(ctx, MainActivity.class);
+                  i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                  PendingIntent pi = PendingIntent.getActivity(ctx, 0, i, PendingIntent.FLAG_IMMUTABLE);
                   android.app.Notification.Builder b;
                   if (Build.VERSION.SDK_INT >= 26) {
-                      b = new android.app.Notification.Builder(this, "vuelos");
+                      b = new android.app.Notification.Builder(ctx, "vuelos");
                   } else {
-                      b = new android.app.Notification.Builder(this);
+                      b = new android.app.Notification.Builder(ctx);
                   }
                   b.setSmallIcon(android.R.drawable.ic_dialog_info)
                    .setContentTitle(titulo)
                    .setContentText(texto)
                    .setStyle(new android.app.Notification.BigTextStyle().bigText(texto))
-                   .setContentIntent(pi);
-                  nm.notify(1, b.build());
+                   .setContentIntent(pi)
+                   .setAutoCancel(true);
+                  nm.notify((int) (System.currentTimeMillis() % 10000), b.build());
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/vuelostracker/FlightTrackerService.java
+          package com.example.vuelostracker;
+
+          import android.app.Notification;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.os.IBinder;
+          import android.os.PowerManager;
+
+          import java.util.ArrayList;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.concurrent.Executors;
+          import java.util.concurrent.ScheduledExecutorService;
+          import java.util.concurrent.TimeUnit;
+
+          public class FlightTrackerService extends Service {
+              private static final int FG_ID = 999;
+              private ScheduledExecutorService executor;
+              public static volatile boolean isRunning = false;
+
+              @Override
+              public void onCreate() {
+                  super.onCreate();
+                  isRunning = true;
+                  MainActivity.asegurarCanal(this);
+                  Notification n = crearNotificacionFija();
+                  startForeground(FG_ID, n);
+              }
+
+              private Notification crearNotificacionFija() {
+                  Intent i = new Intent(this, MainActivity.class);
+                  PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE);
+                  Notification.Builder b;
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      b = new Notification.Builder(this, "vuelos_bg");
+                  } else {
+                      b = new Notification.Builder(this);
+                  }
+                  return b.setSmallIcon(android.R.drawable.ic_menu_mylocation)
+                          .setContentTitle("VuelosTracker activo")
+                          .setContentText("Revisando vuelos cada 5 minutos")
+                          .setContentIntent(pi)
+                          .setOngoing(true)
+                          .build();
+              }
+
+              @Override
+              public int onStartCommand(Intent intent, int flags, int startId) {
+                  if (executor == null || executor.isShutdown()) {
+                      executor = Executors.newSingleThreadScheduledExecutor();
+                      executor.scheduleAtFixedRate(new Runnable() {
+                          @Override
+                          public void run() {
+                              revisarVuelos();
+                          }
+                      }, 10, 300, TimeUnit.SECONDS);
+                  }
+                  return START_STICKY;
+              }
+
+              private void revisarVuelos() {
+                  try {
+                      SharedPreferences prefs = getSharedPreferences("vuelos", MODE_PRIVATE);
+                      String raw = prefs.getString("vuelos_lista", "");
+                      if (raw == null || raw.trim().isEmpty()) {
+                          stopSelf();
+                          return;
+                      }
+                      List<String> vuelos = new ArrayList<String>();
+                      String[] partes = raw.split(",");
+                      for (String p : partes) {
+                          String v = p.trim().toUpperCase(Locale.US);
+                          if (!v.isEmpty() && !vuelos.contains(v)) vuelos.add(v);
+                      }
+                      if (vuelos.isEmpty()) {
+                          stopSelf();
+                          return;
+                      }
+
+                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                      PowerManager.WakeLock wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VuelosTracker::Check");
+                      wl.acquire(60000);
+                      try {
+                          List<MainActivity.FlightInfo> infos = MainActivity.consultarOpenSkyMulti(vuelos);
+                          for (int i = 0; i < infos.size(); i++) {
+                              MainActivity.FlightInfo info = infos.get(i);
+                              String key = "estado_" + info.flight;
+                              String anterior = prefs.getString(key, "");
+                              if (!info.rawSummary.equals(anterior)) {
+                                  prefs.edit().putString(key, info.rawSummary).apply();
+                                  if (info.found || (anterior != null && !anterior.isEmpty())) {
+                                      MainActivity.notificar(FlightTrackerService.this, "Actualización de vuelo " + info.flight, info.extra);
+                                  }
+                              }
+                          }
+                      } finally {
+                          if (wl.isHeld()) wl.release();
+                      }
+                  } catch (Exception e) {
+                  }
+              }
+
+              @Override
+              public void onDestroy() {
+                  isRunning = false;
+                  if (executor != null) {
+                      executor.shutdownNow();
+                      executor = null;
+                  }
+                  super.onDestroy();
+              }
+
+              @Override
+              public IBinder onBind(Intent intent) {
+                  return null;
               }
           }
           EOF
@@ -302,7 +702,7 @@ jobs:
           cat << 'EOF' > app/src/main/java/com/example/vuelostracker/FlightAlarmReceiver.java
           package com.example.vuelostracker;
 
-          import android.app.NotificationManager;
+          import android.app.AlarmManager;
           import android.app.PendingIntent;
           import android.content.BroadcastReceiver;
           import android.content.Context;
@@ -314,40 +714,42 @@ jobs:
               @Override
               public void onReceive(Context context, Intent intent) {
                   SharedPreferences prefs = context.getSharedPreferences("vuelos", Context.MODE_PRIVATE);
-                  String vuelo = intent.getStringExtra("vuelo");
-                  if (vuelo == null) vuelo = prefs.getString("ultimo_vuelo", "");
-                  if (vuelo == null || vuelo.isEmpty()) return;
+                  String raw = prefs.getString("vuelos_lista", "");
+                  if (raw == null || raw.trim().isEmpty()) return;
 
-                  String res = MainActivity.consultarOpenSky(vuelo);
-                  String anterior = prefs.getString("ultimo_estado", "");
-                  if (!res.equals(anterior)) {
-                      prefs.edit().putString("ultimo_estado", res).apply();
-                      NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-                      Intent i = new Intent(context, MainActivity.class);
-                      PendingIntent pi = PendingIntent.getActivity(context, 0, i, PendingIntent.FLAG_IMMUTABLE);
-                      android.app.Notification.Builder b;
-                      if (Build.VERSION.SDK_INT >= 26) {
-                          b = new android.app.Notification.Builder(context, "vuelos");
-                      } else {
-                          b = new android.app.Notification.Builder(context);
+                  if (!FlightTrackerService.isRunning) {
+                      try {
+                          Intent svc = new Intent(context, FlightTrackerService.class);
+                          if (Build.VERSION.SDK_INT >= 26) {
+                              context.startForegroundService(svc);
+                          } else {
+                              context.startService(svc);
+                          }
+                      } catch (Exception e) {
                       }
-                      b.setSmallIcon(android.R.drawable.ic_dialog_info)
-                       .setContentTitle("Actualización de vuelo " + vuelo)
-                       .setContentText(res)
-                       .setStyle(new android.app.Notification.BigTextStyle().bigText(res))
-                       .setContentIntent(pi);
-                      nm.notify(2, b.build());
+                  }
+
+                  AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+                  Intent i = new Intent(context, FlightAlarmReceiver.class);
+                  PendingIntent pi = PendingIntent.getBroadcast(context, 100, i,
+                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                  long intervalo = 5 * 60 * 1000L;
+                  long cuando = System.currentTimeMillis() + intervalo;
+                  if (Build.VERSION.SDK_INT >= 23) {
+                      am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando, pi);
+                  } else {
+                      am.set(AlarmManager.RTC_WAKEUP, cuando, pi);
                   }
               }
           }
           EOF
 
-      - name: Compilar APK
+      - name: Compilar APK v2.1
         run: gradle assembleDebug --no-daemon
 
-      - name: Publicar APK en Releases
+      - name: Publicar APK v2.1 en Releases
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: VuelosTracker APK
+          tag_name: v2.1.${{ github.run_number }}
+          name: VuelosTracker APK v2.1 (cada 5 min)
           files: app/build/outputs/apk/debug/app-debug.apk
