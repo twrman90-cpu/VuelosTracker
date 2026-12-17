@@ -1,4 +1,4 @@
-name: Compilar APK v2.3
+name: Compilar APK v2.4
 
 on:
   push:
@@ -22,10 +22,12 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: Crear archivos del proyecto Android v2.3
+      - name: Crear archivos del proyecto Android v2.4
         run: |
           mkdir -p app/src/main/java/com/example/vuelostracker
           mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/drawable
+          mkdir -p app/src/main/res/values
 
           cat << 'EOF' > settings.gradle
           pluginManagement {
@@ -68,8 +70,8 @@ jobs:
                   applicationId "com.example.vuelostracker"
                   minSdk 24
                   targetSdk 34
-                  versionCode 5
-                  versionName "2.3"
+                  versionCode 6
+                  versionName "2.4"
               }
           }
           EOF
@@ -85,7 +87,8 @@ jobs:
               <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
               <application
                   android:label="VuelosTracker"
-                  android:theme="@android:style/Theme.Material.Light">
+                  android:icon="@drawable/ic_launcher"
+                  android:theme="@android:style/Theme.Material.NoActionBar">
                   <activity android:name=".MainActivity" android:exported="true">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -101,13 +104,35 @@ jobs:
           </manifest>
           EOF
 
+          cat << 'EOF' > app/src/main/res/values/colors.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <color name="ic_launcher_background">#0A0F1E</color>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/drawable/ic_launcher.xml
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="108dp"
+              android:height="108dp"
+              android:viewportWidth="108"
+              android:viewportHeight="108">
+              <path
+                  android:fillColor="#0A0F1E"
+                  android:pathData="M0,0h108v108h-108z" />
+              <path
+                  android:fillColor="#00E5FF"
+                  android:pathData="M54,24 L60,48 L84,58 L84,64 L60,58 L60,80 L68,86 L68,90 L54,86 L40,90 L40,86 L48,80 L48,58 L24,64 L24,58 L48,48 Z" />
+          </vector>
+          EOF
+
           cat << 'EOF' > app/src/main/res/layout/activity_main.xml
           <?xml version="1.0" encoding="utf-8"?>
           <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:fillViewport="true"
-              android:background="#F7F9FC">
+              android:background="#0A0F1E">
 
               <LinearLayout
                   android:layout_width="match_parent"
@@ -118,39 +143,46 @@ jobs:
                   <TextView
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="✈️ Seguimiento de Vuelos"
-                      android:textSize="24sp"
+                      android:text="✈️ VUELOS TRACKER"
+                      android:textSize="26sp"
                       android:textStyle="bold"
-                      android:textColor="#1A2B3C"
+                      android:textColor="#00E5FF"
                       android:gravity="center"
                       android:layout_marginTop="8dp"
-                      android:layout_marginBottom="8dp"/>
+                      android:layout_marginBottom="4dp"
+                      android:fontFamily="monospace"/>
 
                   <TextView
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="Usa código OACI (3 letras + número). Ej: AEA054, CUB470"
-                      android:textSize="12sp"
+                      android:text="CÓDIGO OACI · EJ: AEA054, CUB470"
+                      android:textSize="11sp"
                       android:textColor="#6B7C8C"
                       android:gravity="center"
-                      android:layout_marginBottom="12dp"/>
+                      android:layout_marginBottom="16dp"
+                      android:fontFamily="monospace"/>
 
                   <EditText
                       android:id="@+id/editFlight"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:hint="Ej: AEA054"
+                      android:hint="AEA054"
                       android:inputType="textCapCharacters"
                       android:singleLine="true"
-                      android:background="#FFFFFF"
-                      android:padding="12dp"
-                      android:layout_marginBottom="10dp"/>
+                      android:background="#111827"
+                      android:textColor="#E0E0E0"
+                      android:textColorHint="#4A5A6A"
+                      android:padding="14dp"
+                      android:layout_marginBottom="10dp"
+                      android:fontFamily="monospace"/>
 
                   <Button
                       android:id="@+id/btnTrack"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="➕ Seguir este vuelo"
+                      android:text="➕ SEGUIR VUELO"
+                      android:backgroundTint="#00E5FF"
+                      android:textColor="#0A0F1E"
                       android:layout_marginBottom="10dp"/>
 
                   <LinearLayout
@@ -164,7 +196,9 @@ jobs:
                           android:layout_width="0dp"
                           android:layout_height="wrap_content"
                           android:layout_weight="1"
-                          android:text="🔄 Actualizar"
+                          android:text="🔄 ACTUALIZAR"
+                          android:backgroundTint="#1F2937"
+                          android:textColor="#00E5FF"
                           android:layout_marginEnd="6dp"/>
 
                       <Button
@@ -172,7 +206,9 @@ jobs:
                           android:layout_width="0dp"
                           android:layout_height="wrap_content"
                           android:layout_weight="1"
-                          android:text="🔔 Probar aviso"
+                          android:text="🔔 PROBAR AVISO"
+                          android:backgroundTint="#1F2937"
+                          android:textColor="#00E5FF"
                           android:layout_marginStart="6dp"/>
                   </LinearLayout>
 
@@ -180,17 +216,20 @@ jobs:
                       android:id="@+id/btnClear"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="🛑 Detener todos"
+                      android:text="🛑 DETENER TODOS"
+                      android:backgroundTint="#7F1D1D"
+                      android:textColor="#FECACA"
                       android:layout_marginBottom="12dp"/>
 
                   <TextView
                       android:id="@+id/tvStatus"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="Ingresa un número de vuelo"
-                      android:textSize="13sp"
-                      android:textColor="#5A6B7B"
-                      android:layout_marginBottom="12dp"/>
+                      android:text="> ESPERANDO CONSULTA..."
+                      android:textSize="12sp"
+                      android:textColor="#39FF14"
+                      android:layout_marginBottom="12dp"
+                      android:fontFamily="monospace"/>
 
                   <LinearLayout
                       android:id="@+id/llFlights"
@@ -255,6 +294,7 @@ jobs:
                   public String callsign = "";
                   public String extra = "";
                   public String rawSummary = "";
+                  public String eta = "";
               }
 
               @Override
@@ -314,7 +354,7 @@ jobs:
                           prefs.edit().remove("vuelos_lista").apply();
                           detenerServicioYAlarma();
                           llFlights.removeAllViews();
-                          tvStatus.setText("Seguimiento detenido. Agrega un vuelo nuevo.");
+                          tvStatus.setText("> SEGUIMIENTO DETENIDO");
                           Toast.makeText(MainActivity.this, "Todos los vuelos quitados", Toast.LENGTH_SHORT).show();
                       }
                   });
@@ -376,6 +416,17 @@ jobs:
                   }
               }
 
+              private void eliminarVuelo(String vuelo) {
+                  List<String> lista = getVuelos();
+                  lista.remove(vuelo);
+                  guardarVuelos(lista);
+                  prefs.edit().remove("estado_" + vuelo).apply();
+                  if (lista.isEmpty()) {
+                      detenerServicioYAlarma();
+                  }
+                  actualizarTodo();
+              }
+
               private void programarAlarma(Context ctx) {
                   AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
                   Intent i = new Intent(ctx, FlightAlarmReceiver.class);
@@ -390,11 +441,11 @@ jobs:
               private void actualizarTodo() {
                   final List<String> vuelos = getVuelos();
                   if (vuelos.isEmpty()) {
-                      tvStatus.setText("No hay vuelos en seguimiento.");
+                      tvStatus.setText("> SIN VUELOS EN SEGUIMIENTO");
                       mostrarLista(new ArrayList<FlightInfo>());
                       return;
                   }
-                  tvStatus.setText("Consultando " + vuelos.size() + " vuelo(s)...");
+                  tvStatus.setText("> CONSULTANDO " + vuelos.size() + " VUELO(S)...");
                   new Thread(new Runnable() {
                       @Override
                       public void run() {
@@ -404,7 +455,7 @@ jobs:
                               public void run() {
                                   mostrarLista(infos);
                                   String hora = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
-                                  tvStatus.setText("Última actualización: " + hora + " (auto cada 5 min)");
+                                  tvStatus.setText("> ÚLTIMA ACTUALIZACIÓN: " + hora + " (AUTO 5 MIN)");
                                   for (int i = 0; i < infos.size(); i++) {
                                       FlightInfo info = infos.get(i);
                                       String key = "estado_" + info.flight;
@@ -426,34 +477,70 @@ jobs:
                   llFlights.removeAllViews();
                   if (infos == null || infos.isEmpty()) {
                       TextView vacio = new TextView(this);
-                      vacio.setText("No hay vuelos guardados todavía.");
+                      vacio.setText("> NO HAY VUELOS GUARDADOS");
                       vacio.setTextColor(Color.parseColor("#6B7C8C"));
-                      vacio.setTextSize(15f);
+                      vacio.setTextSize(14f);
+                      vacio.setTypeface(Typeface.MONOSPACE);
                       vacio.setPadding(8, 8, 8, 8);
                       llFlights.addView(vacio);
                       return;
                   }
                   for (int i = 0; i < infos.size(); i++) {
-                      FlightInfo info = infos.get(i);
-                      TextView card = new TextView(this);
-                      card.setText(info.flight + " ✈️\n\n" + info.extra);
-                      card.setTextSize(15f);
-                      card.setTextColor(Color.parseColor("#1F2D3D"));
-                      card.setTypeface(Typeface.DEFAULT);
-                      card.setPadding(28, 24, 28, 24);
-                      card.setLineSpacing(4f, 1.1f);
+                      final FlightInfo info = infos.get(i);
+                      LinearLayout card = new LinearLayout(this);
+                      card.setOrientation(LinearLayout.VERTICAL);
+                      card.setPadding(24, 20, 24, 20);
 
                       GradientDrawable bg = new GradientDrawable();
-                      bg.setColor(Color.WHITE);
-                      bg.setCornerRadius(28f);
-                      bg.setStroke(2, Color.parseColor("#DCE3EA"));
+                      bg.setColor(Color.parseColor("#111827"));
+                      bg.setCornerRadius(24f);
+                      bg.setStroke(2, Color.parseColor("#00E5FF"));
                       card.setBackground(bg);
 
                       LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                               LinearLayout.LayoutParams.MATCH_PARENT,
                               LinearLayout.LayoutParams.WRAP_CONTENT);
-                      lp.setMargins(0, 0, 0, 24);
+                      lp.setMargins(0, 0, 0, 20);
                       card.setLayoutParams(lp);
+
+                      TextView header = new TextView(this);
+                      header.setText("✈️ " + info.flight);
+                      header.setTextSize(18f);
+                      header.setTextColor(Color.parseColor("#00E5FF"));
+                      header.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+
+                      LinearLayout headerRow = new LinearLayout(this);
+                      headerRow.setOrientation(LinearLayout.HORIZONTAL);
+                      headerRow.setLayoutParams(new LinearLayout.LayoutParams(
+                              LinearLayout.LayoutParams.MATCH_PARENT,
+                              LinearLayout.LayoutParams.WRAP_CONTENT));
+
+                      Button btnDel = new Button(this);
+                      btnDel.setText("✖");
+                      btnDel.setTextSize(14f);
+                      btnDel.setTextColor(Color.parseColor("#FECACA"));
+                      btnDel.setBackgroundColor(Color.TRANSPARENT);
+                      btnDel.setPadding(8, 0, 8, 0);
+                      btnDel.setOnClickListener(new View.OnClickListener() {
+                          @Override
+                          public void onClick(View v) {
+                              eliminarVuelo(info.flight);
+                          }
+                      });
+
+                      headerRow.addView(header, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+                      headerRow.addView(btnDel);
+
+                      TextView body = new TextView(this);
+                      body.setText(info.extra);
+                      body.setTextSize(13f);
+                      body.setTextColor(Color.parseColor("#E0E0E0"));
+                      body.setTypeface(Typeface.MONOSPACE);
+                      body.setLineSpacing(4f, 1.1f);
+                      body.setPadding(0, 10, 0, 0);
+
+                      card.addView(headerRow);
+                      card.addView(body);
                       llFlights.addView(card);
                   }
               }
@@ -475,7 +562,7 @@ jobs:
                   conn.setConnectTimeout(15000);
                   conn.setReadTimeout(20000);
                   conn.setRequestProperty("Accept", "application/json");
-                  conn.setRequestProperty("User-Agent", "VuelosTracker/2.3 (Android)");
+                  conn.setRequestProperty("User-Agent", "VuelosTracker/2.4 (Android)");
                   int code = conn.getResponseCode();
                   if (code != 200) {
                       throw new Exception("HTTP " + code);
@@ -492,6 +579,27 @@ jobs:
                   return sb.toString();
               }
 
+              private static double distanciaOrtodromica(double lat1, double lon1, double lat2, double lon2) {
+                  final int R = 6371000;
+                  double dLat = Math.toRadians(lat2 - lat1);
+                  double dLon = Math.toRadians(lon2 - lon1);
+                  double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                          + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                          * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                  double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                  return R * c;
+              }
+
+              private static JSONObject obtenerRuta(String callsign) {
+                  try {
+                      String resp = httpGet("https://api.adsbdb.com/v0/callsign/" + callsign);
+                      JSONObject json = new JSONObject(resp);
+                      return json.optJSONObject("response");
+                  } catch (Exception e) {
+                      return null;
+                  }
+              }
+
               private static FlightInfo parsearAvion(JSONObject ac, String vueloBuscado) {
                   FlightInfo fi = new FlightInfo();
                   fi.flight = vueloBuscado;
@@ -506,12 +614,14 @@ jobs:
 
                   boolean enTierra = false;
                   double altM = Double.NaN;
+                  double altFt = Double.NaN;
                   String altRaw = ac.optString("alt_baro", "");
                   if (altRaw != null && altRaw.equalsIgnoreCase("ground")) {
                       enTierra = true;
                       altM = 0.0;
+                      altFt = 0.0;
                   } else if (!ac.isNull("alt_baro")) {
-                      double altFt = ac.optDouble("alt_baro", Double.NaN);
+                      altFt = ac.optDouble("alt_baro", Double.NaN);
                       if (!Double.isNaN(altFt)) altM = altFt * 0.3048;
                   }
 
@@ -522,14 +632,15 @@ jobs:
 
                   StringBuilder sb = new StringBuilder();
                   if (!operador.isEmpty()) sb.append("Operador: ").append(operador).append("\n");
-                  sb.append("Identificador: ").append(fi.callsign).append("\n");
+                  sb.append("Indicativo: ").append(fi.callsign).append("\n");
                   if (!matricula.isEmpty()) sb.append("Matrícula: ").append(matricula).append("\n");
-                  if (!tipo.isEmpty()) sb.append("Modelo: ").append(tipo).append("\n");
+                  if (!tipo.isEmpty()) sb.append("Tipo: ").append(tipo).append("\n");
                   sb.append("Estado: ").append(enTierra ? "En tierra 🛬" : "En vuelo 🛫").append("\n");
 
-                  if (!Double.isNaN(altM)) {
-                      double ft = altM / 0.3048;
-                      sb.append("Altitud: ").append(String.format(Locale.US, "%.0f ft (%.0f m)", ft, altM)).append("\n");
+                  if (!Double.isNaN(altFt)) {
+                      int fl = (int) Math.round(altFt / 100.0);
+                      sb.append("Nivel de vuelo: FL").append(fl).append("\n");
+                      sb.append("Altitud: ").append(String.format(Locale.US, "%.0f ft (%.0f m)", altFt, altM)).append("\n");
                   } else {
                       sb.append("Altitud: Sin datos\n");
                   }
@@ -552,6 +663,28 @@ jobs:
                   if (!Double.isNaN(seenPos)) {
                       sb.append("Actualizado hace: ").append(String.format(Locale.US, "%.0f s", seenPos)).append("\n");
                   }
+
+                  if (!enTierra && !Double.isNaN(lat) && !Double.isNaN(lon) && !Double.isNaN(gsKts) && gsKts > 50) {
+                      JSONObject ruta = obtenerRuta(fi.callsign);
+                      if (ruta != null) {
+                          JSONObject dest = ruta.optJSONObject("destination");
+                          if (dest != null) {
+                              double dLat = dest.optDouble("latitude", Double.NaN);
+                              double dLon = dest.optDouble("longitude", Double.NaN);
+                              if (!Double.isNaN(dLat) && !Double.isNaN(dLon)) {
+                                  double distM = distanciaOrtodromica(lat, lon, dLat, dLon);
+                                  double velMs = gsKts * 0.514444;
+                                  double seg = distM / velMs;
+                                  int horas = (int) (seg / 3600);
+                                  int mins = (int) ((seg % 3600) / 60);
+                                  String etaStr = String.format(Locale.US, "%dh %02dm", horas, mins);
+                                  sb.append("ETA aprox: ").append(etaStr).append("\n");
+                                  fi.eta = etaStr;
+                              }
+                          }
+                      }
+                  }
+
                   fi.extra = sb.toString().trim();
                   fi.rawSummary = fi.extra;
                   return fi;
@@ -562,7 +695,7 @@ jobs:
                   fi.flight = vuelo;
                   fi.found = false;
                   fi.rawSummary = "No localizado en " + nombreProv;
-                  fi.extra = "🔎 No localizado ahora en " + nombreProv + ".\nPuede estar sin cobertura ADS-B en este momento.\nSe revisará cada 5 min.";
+                  fi.extra = "> NO LOCALIZADO AHORA EN " + nombreProv + "\nPuede estar sin cobertura ADS-B.\nSe revisará cada 5 min.";
 
                   try {
                       String url = baseUrl + vuelo;
@@ -585,7 +718,7 @@ jobs:
                       }
                   } catch (Exception e) {
                       fi.rawSummary = "Error " + nombreProv + ": " + e.getMessage();
-                      fi.extra = "⚠️ Error consultando " + nombreProv + ":\n" + e.getMessage();
+                      fi.extra = "⚠️ ERROR " + nombreProv + ":\n" + e.getMessage();
                   }
                   return fi;
               }
@@ -813,12 +946,12 @@ jobs:
           }
           EOF
 
-      - name: Compilar APK v2.3
+      - name: Compilar APK v2.4
         run: gradle assembleDebug --no-daemon
 
-      - name: Publicar APK v2.3 en Releases
+      - name: Publicar APK v2.4 en Releases
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v2.3.${{ github.run_number }}
-          name: VuelosTracker APK v2.3 (Airplanes.live)
+          tag_name: v2.4.${{ github.run_number }}
+          name: VuelosTracker APK v2.4 (futurista + ETA)
           files: app/build/outputs/apk/debug/app-debug.apk
