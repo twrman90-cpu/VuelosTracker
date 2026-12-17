@@ -1,4 +1,4 @@
-name: Compilar APK v2.2
+name: Compilar APK v2.3
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: Crear archivos del proyecto Android v2.2
+      - name: Crear archivos del proyecto Android v2.3
         run: |
           mkdir -p app/src/main/java/com/example/vuelostracker
           mkdir -p app/src/main/res/layout
@@ -68,8 +68,8 @@ jobs:
                   applicationId "com.example.vuelostracker"
                   minSdk 24
                   targetSdk 34
-                  versionCode 4
-                  versionName "2.2"
+                  versionCode 5
+                  versionName "2.3"
               }
           }
           EOF
@@ -129,7 +129,7 @@ jobs:
                   <TextView
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="Usa código OACI (3 letras + número), ej: AEA054, CUB470"
+                      android:text="Usa código OACI (3 letras + número). Ej: AEA054, CUB470"
                       android:textSize="12sp"
                       android:textColor="#6B7C8C"
                       android:gravity="center"
@@ -469,129 +469,141 @@ jobs:
                   return v;
               }
 
-              public static boolean coincideVuelo(String callsign, String vueloBuscado) {
-                  if (callsign == null || vueloBuscado == null) return false;
-                  String cs = callsign.trim().toUpperCase(Locale.US).replace(" ", "");
-                  String vb = vueloBuscado.trim().toUpperCase(Locale.US).replace(" ", "");
-                  if (cs.length() < 3 || vb.length() < 3) return false;
-                  if (cs.equals(vb)) return true;
-                  return normalizarNumeroVuelo(cs).equals(normalizarNumeroVuelo(vb));
+              private static String httpGet(String urlStr) throws Exception {
+                  URL url = new URL(urlStr);
+                  HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                  conn.setConnectTimeout(15000);
+                  conn.setReadTimeout(20000);
+                  conn.setRequestProperty("Accept", "application/json");
+                  conn.setRequestProperty("User-Agent", "VuelosTracker/2.3 (Android)");
+                  int code = conn.getResponseCode();
+                  if (code != 200) {
+                      throw new Exception("HTTP " + code);
+                  }
+                  InputStream is = conn.getInputStream();
+                  if ("gzip".equalsIgnoreCase(conn.getContentEncoding())) {
+                      is = new GZIPInputStream(is);
+                  }
+                  BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+                  StringBuilder sb = new StringBuilder();
+                  String line;
+                  while ((line = br.readLine()) != null) sb.append(line);
+                  br.close();
+                  return sb.toString();
+              }
+
+              private static FlightInfo parsearAvion(JSONObject ac, String vueloBuscado) {
+                  FlightInfo fi = new FlightInfo();
+                  fi.flight = vueloBuscado;
+                  fi.found = true;
+                  fi.callsign = ac.optString("flight", vueloBuscado).trim().toUpperCase(Locale.US);
+
+                  String operador = ac.optString("ownOp", "");
+                  String matricula = ac.optString("r", "");
+                  String tipo = ac.optString("t", "");
+                  double lat = ac.optDouble("lat", Double.NaN);
+                  double lon = ac.optDouble("lon", Double.NaN);
+
+                  boolean enTierra = false;
+                  double altM = Double.NaN;
+                  String altRaw = ac.optString("alt_baro", "");
+                  if (altRaw != null && altRaw.equalsIgnoreCase("ground")) {
+                      enTierra = true;
+                      altM = 0.0;
+                  } else if (!ac.isNull("alt_baro")) {
+                      double altFt = ac.optDouble("alt_baro", Double.NaN);
+                      if (!Double.isNaN(altFt)) altM = altFt * 0.3048;
+                  }
+
+                  double gsKts = ac.optDouble("gs", Double.NaN);
+                  double track = ac.optDouble("track", Double.NaN);
+                  double vrateFtMin = ac.optDouble("baro_rate", Double.NaN);
+                  double seenPos = ac.optDouble("seen_pos", Double.NaN);
+
+                  StringBuilder sb = new StringBuilder();
+                  if (!operador.isEmpty()) sb.append("Operador: ").append(operador).append("\n");
+                  sb.append("Identificador: ").append(fi.callsign).append("\n");
+                  if (!matricula.isEmpty()) sb.append("Matrícula: ").append(matricula).append("\n");
+                  if (!tipo.isEmpty()) sb.append("Modelo: ").append(tipo).append("\n");
+                  sb.append("Estado: ").append(enTierra ? "En tierra 🛬" : "En vuelo 🛫").append("\n");
+
+                  if (!Double.isNaN(altM)) {
+                      double ft = altM / 0.3048;
+                      sb.append("Altitud: ").append(String.format(Locale.US, "%.0f ft (%.0f m)", ft, altM)).append("\n");
+                  } else {
+                      sb.append("Altitud: Sin datos\n");
+                  }
+                  if (!Double.isNaN(gsKts)) {
+                      sb.append("Velocidad: ").append(String.format(Locale.US, "%.0f kts (%.0f km/h)", gsKts, gsKts * 1.852)).append("\n");
+                  } else {
+                      sb.append("Velocidad: Sin datos\n");
+                  }
+                  if (!Double.isNaN(track)) {
+                      sb.append("Rumbo: ").append(String.format(Locale.US, "%.0f°", track)).append("\n");
+                  }
+                  if (!Double.isNaN(vrateFtMin)) {
+                      sb.append("Vel. vertical: ").append(String.format(Locale.US, "%.0f ft/min", vrateFtMin)).append("\n");
+                  }
+                  if (!Double.isNaN(lat) && !Double.isNaN(lon)) {
+                      sb.append("Posición: ").append(String.format(Locale.US, "%.4f, %.4f", lat, lon)).append("\n");
+                  } else {
+                      sb.append("Posición: Sin datos\n");
+                  }
+                  if (!Double.isNaN(seenPos)) {
+                      sb.append("Actualizado hace: ").append(String.format(Locale.US, "%.0f s", seenPos)).append("\n");
+                  }
+                  fi.extra = sb.toString().trim();
+                  fi.rawSummary = fi.extra;
+                  return fi;
+              }
+
+              private static FlightInfo buscarEnProveedor(String baseUrl, String vuelo, String nombreProv) {
+                  FlightInfo fi = new FlightInfo();
+                  fi.flight = vuelo;
+                  fi.found = false;
+                  fi.rawSummary = "No localizado en " + nombreProv;
+                  fi.extra = "🔎 No localizado ahora en " + nombreProv + ".\nPuede estar sin cobertura ADS-B en este momento.\nSe revisará cada 5 min.";
+
+                  try {
+                      String url = baseUrl + vuelo;
+                      String resp = httpGet(url);
+                      JSONObject json = new JSONObject(resp);
+                      JSONArray ac = json.optJSONArray("ac");
+                      if (ac == null) ac = json.optJSONArray("aircraft");
+                      if (ac != null && ac.length() > 0) {
+                          return parsearAvion(ac.getJSONObject(0), vuelo);
+                      }
+                      String norm = normalizarNumeroVuelo(vuelo);
+                      if (!norm.equals(vuelo)) {
+                          String resp2 = httpGet(baseUrl + norm);
+                          JSONObject json2 = new JSONObject(resp2);
+                          JSONArray ac2 = json2.optJSONArray("ac");
+                          if (ac2 == null) ac2 = json2.optJSONArray("aircraft");
+                          if (ac2 != null && ac2.length() > 0) {
+                              return parsearAvion(ac2.getJSONObject(0), vuelo);
+                          }
+                      }
+                  } catch (Exception e) {
+                      fi.rawSummary = "Error " + nombreProv + ": " + e.getMessage();
+                      fi.extra = "⚠️ Error consultando " + nombreProv + ":\n" + e.getMessage();
+                  }
+                  return fi;
               }
 
               public static List<FlightInfo> consultarOpenSkyMulti(List<String> vuelos) {
                   List<FlightInfo> resultados = new ArrayList<FlightInfo>();
                   for (int i = 0; i < vuelos.size(); i++) {
-                      FlightInfo fi = new FlightInfo();
-                      fi.flight = vuelos.get(i).toUpperCase(Locale.US);
-                      fi.found = false;
-                      fi.rawSummary = "No localizado en vuelo ahora mismo.";
-                      fi.extra = "🔎 No localizado en vuelo ahora.\nOpenSky no está captando este avión en este momento o no tiene cobertura en la zona.\nSe revisará automáticamente cada 5 min.";
+                      String vuelo = vuelos.get(i).toUpperCase(Locale.US);
+                      FlightInfo fi = buscarEnProveedor("https://api.airplanes.live/v2/callsign/", vuelo, "Airplanes.live");
+                      if (!fi.found) {
+                          FlightInfo fi2 = buscarEnProveedor("https://api.adsb.lol/v2/callsign/", vuelo, "ADSB.lol");
+                          if (fi2.found) {
+                              fi = fi2;
+                          } else if (fi.rawSummary != null && fi.rawSummary.startsWith("Error")) {
+                              fi = fi2;
+                          }
+                      }
                       resultados.add(fi);
-                  }
-
-                  try {
-                      URL url = new URL("https://opensky-network.org/api/states/all");
-                      HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                      conn.setConnectTimeout(15000);
-                      conn.setReadTimeout(20000);
-                      conn.setRequestProperty("Accept-Encoding", "gzip");
-                      int code = conn.getResponseCode();
-                      if (code != 200) {
-                          for (int i = 0; i < resultados.size(); i++) {
-                              FlightInfo fi = resultados.get(i);
-                              fi.rawSummary = "HTTP " + code;
-                              fi.extra = "⚠️ Servidor respondió HTTP " + code + "\nSe reintentará en 5 min.";
-                          }
-                          return resultados;
-                      }
-                      InputStream is = conn.getInputStream();
-                      if ("gzip".equalsIgnoreCase(conn.getContentEncoding())) {
-                          is = new GZIPInputStream(is);
-                      }
-                      BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
-                      StringBuilder sb = new StringBuilder();
-                      String line;
-                      while ((line = br.readLine()) != null) sb.append(line);
-                      br.close();
-
-                      JSONObject json = new JSONObject(sb.toString());
-                      JSONArray states = json.optJSONArray("states");
-                      if (states != null) {
-                          for (int i = 0; i < states.length(); i++) {
-                              JSONArray s = states.getJSONArray(i);
-                              if (s.isNull(1)) continue;
-                              String callsign = s.optString(1, "").trim().toUpperCase(Locale.US);
-                              if (callsign.isEmpty()) continue;
-
-                              for (int j = 0; j < resultados.size(); j++) {
-                                  FlightInfo fi = resultados.get(j);
-                                  if (fi.found) continue;
-                                  if (coincideVuelo(callsign, fi.flight)) {
-                                      String pais = s.isNull(2) ? "Desconocido" : s.optString(2, "Desconocido");
-                                      boolean hasLon = !s.isNull(5);
-                                      boolean hasLat = !s.isNull(6);
-                                      boolean hasAlt = !s.isNull(7);
-                                      boolean enTierra = !s.isNull(8) && s.optBoolean(8, false);
-                                      boolean hasVel = !s.isNull(9);
-                                      boolean hasRumbo = !s.isNull(10);
-                                      boolean hasVRate = !s.isNull(11);
-                                      long lastContact = s.optLong(4, 0L);
-                                      String horaContacto = lastContact > 0 ?
-                                              new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(lastContact * 1000L)) : "--";
-
-                                      String estado;
-                                      if (!hasAlt && !hasVel) estado = "Datos parciales ⚠️";
-                                      else if (enTierra || (hasAlt && s.optDouble(7, 9999) < 50 && hasVel && s.optDouble(9, 999) < 15)) estado = "En tierra 🛬";
-                                      else estado = "En vuelo 🛫";
-
-                                      StringBuilder detalle = new StringBuilder();
-                                      detalle.append("Identificador: ").append(callsign).append("\n");
-                                      detalle.append("Estado: ").append(estado).append("\n");
-                                      detalle.append("País: ").append(pais).append("\n");
-                                      if (hasAlt) {
-                                          double alt = s.optDouble(7, 0.0);
-                                          double altFt = alt * 3.28084;
-                                          detalle.append("Altitud: ").append(String.format(Locale.US, "%.0f m (%.0f ft)", alt, altFt)).append("\n");
-                                      } else {
-                                          detalle.append("Altitud: Sin datos\n");
-                                      }
-                                      if (hasVel) {
-                                          double vel = s.optDouble(9, 0.0);
-                                          detalle.append("Velocidad: ").append(String.format(Locale.US, "%.0f km/h (%.0f kts)", vel * 3.6, vel * 1.94384)).append("\n");
-                                      } else {
-                                          detalle.append("Velocidad: Sin datos\n");
-                                      }
-                                      if (hasRumbo) {
-                                          double rumbo = s.optDouble(10, 0.0);
-                                          detalle.append("Rumbo: ").append(String.format(Locale.US, "%.0f°", rumbo)).append("\n");
-                                      } else {
-                                          detalle.append("Rumbo: Sin datos\n");
-                                      }
-                                      if (hasVRate) {
-                                          detalle.append("Vel. vertical: ").append(String.format(Locale.US, "%.1f m/s", s.optDouble(11, 0.0))).append("\n");
-                                      }
-                                      if (hasLat && hasLon) {
-                                          detalle.append("Posición: ").append(String.format(Locale.US, "%.4f, %.4f", s.optDouble(6, 0.0), s.optDouble(5, 0.0))).append("\n");
-                                      } else {
-                                          detalle.append("Posición: Sin datos\n");
-                                      }
-                                      detalle.append("Última señal: ").append(horaContacto);
-
-                                      fi.found = true;
-                                      fi.callsign = callsign;
-                                      fi.extra = detalle.toString();
-                                      fi.rawSummary = detalle.toString();
-                                  }
-                              }
-                          }
-                      }
-                  } catch (Exception e) {
-                      for (int i = 0; i < resultados.size(); i++) {
-                          FlightInfo fi = resultados.get(i);
-                          fi.found = false;
-                          fi.rawSummary = "Error de conexión: " + e.getMessage();
-                          fi.extra = "⚠️ Error de conexión:\n" + e.getMessage();
-                      }
                   }
                   return resultados;
               }
@@ -801,12 +813,12 @@ jobs:
           }
           EOF
 
-      - name: Compilar APK v2.2
+      - name: Compilar APK v2.3
         run: gradle assembleDebug --no-daemon
 
-      - name: Publicar APK v2.2 en Releases
+      - name: Publicar APK v2.3 en Releases
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v2.2.${{ github.run_number }}
-          name: VuelosTracker APK v2.2 (filtro exacto)
+          tag_name: v2.3.${{ github.run_number }}
+          name: VuelosTracker APK v2.3 (Airplanes.live)
           files: app/build/outputs/apk/debug/app-debug.apk
