@@ -1,4 +1,4 @@
-name: Compilar APK v2.1
+name: Compilar APK v2.2
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: Crear archivos del proyecto Android v2.1
+      - name: Crear archivos del proyecto Android v2.2
         run: |
           mkdir -p app/src/main/java/com/example/vuelostracker
           mkdir -p app/src/main/res/layout
@@ -68,8 +68,8 @@ jobs:
                   applicationId "com.example.vuelostracker"
                   minSdk 24
                   targetSdk 34
-                  versionCode 3
-                  versionName "2.1"
+                  versionCode 4
+                  versionName "2.2"
               }
           }
           EOF
@@ -124,13 +124,22 @@ jobs:
                       android:textColor="#1A2B3C"
                       android:gravity="center"
                       android:layout_marginTop="8dp"
-                      android:layout_marginBottom="16dp"/>
+                      android:layout_marginBottom="8dp"/>
+
+                  <TextView
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="Usa código OACI (3 letras + número), ej: AEA054, CUB470"
+                      android:textSize="12sp"
+                      android:textColor="#6B7C8C"
+                      android:gravity="center"
+                      android:layout_marginBottom="12dp"/>
 
                   <EditText
                       android:id="@+id/editFlight"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:hint="Ej: CM345, SHH3914, AA1024"
+                      android:hint="Ej: AEA054"
                       android:inputType="textCapCharacters"
                       android:singleLine="true"
                       android:background="#FFFFFF"
@@ -228,6 +237,8 @@ jobs:
           import java.util.Date;
           import java.util.List;
           import java.util.Locale;
+          import java.util.regex.Matcher;
+          import java.util.regex.Pattern;
           import java.util.zip.GZIPInputStream;
 
           public class MainActivity extends Activity {
@@ -269,7 +280,7 @@ jobs:
                   btnTrack.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
-                          String vuelo = editFlight.getText().toString().toUpperCase(Locale.US).trim();
+                          String vuelo = editFlight.getText().toString().toUpperCase(Locale.US).replace(" ", "").trim();
                           if (vuelo.isEmpty()) {
                               Toast.makeText(MainActivity.this, "Escribe un número de vuelo", Toast.LENGTH_SHORT).show();
                               return;
@@ -400,7 +411,7 @@ jobs:
                                       String anterior = prefs.getString(key, "");
                                       if (!info.rawSummary.equals(anterior)) {
                                           prefs.edit().putString(key, info.rawSummary).apply();
-                                          if (info.found || (anterior != null && !anterior.isEmpty())) {
+                                          if (info.found) {
                                               notificar(MainActivity.this, "Vuelo " + info.flight, info.extra);
                                           }
                                       }
@@ -447,6 +458,26 @@ jobs:
                   }
               }
 
+              private static String normalizarNumeroVuelo(String vuelo) {
+                  if (vuelo == null) return "";
+                  String v = vuelo.toUpperCase(Locale.US).replace(" ", "").trim();
+                  Pattern p = Pattern.compile("^([A-Z]+)0*([0-9]+)([A-Z]*)$");
+                  Matcher m = p.matcher(v);
+                  if (m.matches()) {
+                      return m.group(1) + m.group(2) + m.group(3);
+                  }
+                  return v;
+              }
+
+              public static boolean coincideVuelo(String callsign, String vueloBuscado) {
+                  if (callsign == null || vueloBuscado == null) return false;
+                  String cs = callsign.trim().toUpperCase(Locale.US).replace(" ", "");
+                  String vb = vueloBuscado.trim().toUpperCase(Locale.US).replace(" ", "");
+                  if (cs.length() < 3 || vb.length() < 3) return false;
+                  if (cs.equals(vb)) return true;
+                  return normalizarNumeroVuelo(cs).equals(normalizarNumeroVuelo(vb));
+              }
+
               public static List<FlightInfo> consultarOpenSkyMulti(List<String> vuelos) {
                   List<FlightInfo> resultados = new ArrayList<FlightInfo>();
                   for (int i = 0; i < vuelos.size(); i++) {
@@ -454,7 +485,7 @@ jobs:
                       fi.flight = vuelos.get(i).toUpperCase(Locale.US);
                       fi.found = false;
                       fi.rawSummary = "No localizado en vuelo ahora mismo.";
-                      fi.extra = "🔎 No localizado en vuelo ahora.\nSe revisará automáticamente cada 5 min.";
+                      fi.extra = "🔎 No localizado en vuelo ahora.\nOpenSky no está captando este avión en este momento o no tiene cobertura en la zona.\nSe revisará automáticamente cada 5 min.";
                       resultados.add(fi);
                   }
 
@@ -488,36 +519,62 @@ jobs:
                       if (states != null) {
                           for (int i = 0; i < states.length(); i++) {
                               JSONArray s = states.getJSONArray(i);
+                              if (s.isNull(1)) continue;
                               String callsign = s.optString(1, "").trim().toUpperCase(Locale.US);
                               if (callsign.isEmpty()) continue;
 
                               for (int j = 0; j < resultados.size(); j++) {
                                   FlightInfo fi = resultados.get(j);
                                   if (fi.found) continue;
-                                  if (callsign.equals(fi.flight) || callsign.contains(fi.flight) || fi.flight.contains(callsign)) {
-                                      String pais = s.optString(2, "Desconocido");
-                                      double lon = s.optDouble(5, 0.0);
-                                      double lat = s.optDouble(6, 0.0);
-                                      double alt = s.optDouble(7, 0.0);
-                                      boolean enTierra = s.optBoolean(8, false);
-                                      double vel = s.optDouble(9, 0.0);
-                                      double rumbo = s.optDouble(10, 0.0);
-                                      double vrate = s.optDouble(11, 0.0);
+                                  if (coincideVuelo(callsign, fi.flight)) {
+                                      String pais = s.isNull(2) ? "Desconocido" : s.optString(2, "Desconocido");
+                                      boolean hasLon = !s.isNull(5);
+                                      boolean hasLat = !s.isNull(6);
+                                      boolean hasAlt = !s.isNull(7);
+                                      boolean enTierra = !s.isNull(8) && s.optBoolean(8, false);
+                                      boolean hasVel = !s.isNull(9);
+                                      boolean hasRumbo = !s.isNull(10);
+                                      boolean hasVRate = !s.isNull(11);
                                       long lastContact = s.optLong(4, 0L);
                                       String horaContacto = lastContact > 0 ?
                                               new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date(lastContact * 1000L)) : "--";
 
-                                      double velKmh = vel * 3.6;
-                                      String estado = enTierra ? "En tierra 🛬" : "En vuelo 🛫";
+                                      String estado;
+                                      if (!hasAlt && !hasVel) estado = "Datos parciales ⚠️";
+                                      else if (enTierra || (hasAlt && s.optDouble(7, 9999) < 50 && hasVel && s.optDouble(9, 999) < 15)) estado = "En tierra 🛬";
+                                      else estado = "En vuelo 🛫";
+
                                       StringBuilder detalle = new StringBuilder();
                                       detalle.append("Identificador: ").append(callsign).append("\n");
                                       detalle.append("Estado: ").append(estado).append("\n");
                                       detalle.append("País: ").append(pais).append("\n");
-                                      detalle.append("Altitud: ").append(String.format(Locale.US, "%.0f m", alt)).append("\n");
-                                      detalle.append("Velocidad: ").append(String.format(Locale.US, "%.0f km/h (%.0f m/s)", velKmh, vel)).append("\n");
-                                      detalle.append("Rumbo: ").append(String.format(Locale.US, "%.0f°", rumbo)).append("\n");
-                                      detalle.append("Vel. vertical: ").append(String.format(Locale.US, "%.1f m/s", vrate)).append("\n");
-                                      detalle.append("Posición: ").append(String.format(Locale.US, "%.4f, %.4f", lat, lon)).append("\n");
+                                      if (hasAlt) {
+                                          double alt = s.optDouble(7, 0.0);
+                                          double altFt = alt * 3.28084;
+                                          detalle.append("Altitud: ").append(String.format(Locale.US, "%.0f m (%.0f ft)", alt, altFt)).append("\n");
+                                      } else {
+                                          detalle.append("Altitud: Sin datos\n");
+                                      }
+                                      if (hasVel) {
+                                          double vel = s.optDouble(9, 0.0);
+                                          detalle.append("Velocidad: ").append(String.format(Locale.US, "%.0f km/h (%.0f kts)", vel * 3.6, vel * 1.94384)).append("\n");
+                                      } else {
+                                          detalle.append("Velocidad: Sin datos\n");
+                                      }
+                                      if (hasRumbo) {
+                                          double rumbo = s.optDouble(10, 0.0);
+                                          detalle.append("Rumbo: ").append(String.format(Locale.US, "%.0f°", rumbo)).append("\n");
+                                      } else {
+                                          detalle.append("Rumbo: Sin datos\n");
+                                      }
+                                      if (hasVRate) {
+                                          detalle.append("Vel. vertical: ").append(String.format(Locale.US, "%.1f m/s", s.optDouble(11, 0.0))).append("\n");
+                                      }
+                                      if (hasLat && hasLon) {
+                                          detalle.append("Posición: ").append(String.format(Locale.US, "%.4f, %.4f", s.optDouble(6, 0.0), s.optDouble(5, 0.0))).append("\n");
+                                      } else {
+                                          detalle.append("Posición: Sin datos\n");
+                                      }
                                       detalle.append("Última señal: ").append(horaContacto);
 
                                       fi.found = true;
@@ -670,7 +727,7 @@ jobs:
                               String anterior = prefs.getString(key, "");
                               if (!info.rawSummary.equals(anterior)) {
                                   prefs.edit().putString(key, info.rawSummary).apply();
-                                  if (info.found || (anterior != null && !anterior.isEmpty())) {
+                                  if (info.found) {
                                       MainActivity.notificar(FlightTrackerService.this, "Actualización de vuelo " + info.flight, info.extra);
                                   }
                               }
@@ -744,12 +801,12 @@ jobs:
           }
           EOF
 
-      - name: Compilar APK v2.1
+      - name: Compilar APK v2.2
         run: gradle assembleDebug --no-daemon
 
-      - name: Publicar APK v2.1 en Releases
+      - name: Publicar APK v2.2 en Releases
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v2.1.${{ github.run_number }}
-          name: VuelosTracker APK v2.1 (cada 5 min)
+          tag_name: v2.2.${{ github.run_number }}
+          name: VuelosTracker APK v2.2 (filtro exacto)
           files: app/build/outputs/apk/debug/app-debug.apk
