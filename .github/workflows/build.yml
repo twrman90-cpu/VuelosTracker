@@ -1,4 +1,4 @@
-name: Compilar APK v2.5
+name: Compilar APK Grupo4 v1.1
 
 on:
   push:
@@ -22,9 +22,9 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: Crear archivos del proyecto Android v2.5
+      - name: Crear archivos del proyecto Grupo4 v1.1
         run: |
-          mkdir -p app/src/main/java/com/example/vuelostracker
+          mkdir -p app/src/main/java/com/example/grupo4chat
           mkdir -p app/src/main/res/layout
           mkdir -p app/src/main/res/drawable
           mkdir -p app/src/main/res/values
@@ -44,7 +44,7 @@ jobs:
                   mavenCentral()
               }
           }
-          rootProject.name = "VuelosTracker"
+          rootProject.name = "Grupo4Chat"
           include ':app'
           EOF
 
@@ -64,14 +64,14 @@ jobs:
               id 'com.android.application'
           }
           android {
-              namespace 'com.example.vuelostracker'
+              namespace 'com.example.grupo4chat'
               compileSdk 34
               defaultConfig {
-                  applicationId "com.example.vuelostracker"
+                  applicationId "com.example.grupo4chat"
                   minSdk 24
                   targetSdk 34
-                  versionCode 7
-                  versionName "2.5"
+                  versionCode 2
+                  versionName "1.1"
               }
           }
           EOF
@@ -81,12 +81,16 @@ jobs:
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.SEND_SMS" />
+              <uses-permission android:name="android.permission.RECEIVE_SMS" />
+              <uses-permission android:name="android.permission.READ_SMS" />
+              <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+              <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
               <uses-permission android:name="android.permission.WAKE_LOCK" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
               <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
-              <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
               <application
-                  android:label="VuelosTracker"
+                  android:label="Grupo4 Privado"
                   android:icon="@drawable/ic_launcher"
                   android:theme="@android:style/Theme.Material.NoActionBar">
                   <activity android:name=".MainActivity" android:exported="true">
@@ -96,10 +100,16 @@ jobs:
                       </intent-filter>
                   </activity>
                   <service
-                      android:name=".FlightTrackerService"
+                      android:name=".ChatService"
                       android:exported="false"
                       android:foregroundServiceType="dataSync" />
-                  <receiver android:name=".FlightAlarmReceiver" android:exported="false" />
+                  <receiver
+                      android:name=".SmsReceiver"
+                      android:exported="true">
+                      <intent-filter android:priority="999">
+                          <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+                      </intent-filter>
+                  </receiver>
               </application>
           </manifest>
           EOF
@@ -107,7 +117,7 @@ jobs:
           cat << 'EOF' > app/src/main/res/values/colors.xml
           <?xml version="1.0" encoding="utf-8"?>
           <resources>
-              <color name="ic_launcher_background">#0A0F1E</color>
+              <color name="ic_launcher_background">#06101E</color>
           </resources>
           EOF
 
@@ -118,11 +128,14 @@ jobs:
               android:viewportWidth="108"
               android:viewportHeight="108">
               <path
-                  android:fillColor="#0A0F1E"
+                  android:fillColor="#06101E"
                   android:pathData="M0,0h108v108h-108z" />
               <path
-                  android:fillColor="#00E5FF"
-                  android:pathData="M54,24 L60,48 L84,58 L84,64 L60,58 L60,80 L68,86 L68,90 L54,86 L40,90 L40,86 L48,80 L48,58 L24,64 L24,58 L48,48 Z" />
+                  android:fillColor="#00FF9C"
+                  android:pathData="M54,22 C35,22 20,35 20,51 C20,60 25,68 33,73 L29,88 L45,80 C48,81 51,81 54,81 C73,81 88,68 88,51 C88,35 73,22 54,22 Z" />
+              <path
+                  android:fillColor="#06101E"
+                  android:pathData="M44,44h20v6h-20z M44,55h14v6h-14z" />
           </vector>
           EOF
 
@@ -132,136 +145,309 @@ jobs:
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:fillViewport="true"
-              android:background="#0A0F1E">
+              android:background="#06101E">
 
               <LinearLayout
                   android:layout_width="match_parent"
                   android:layout_height="wrap_content"
                   android:orientation="vertical"
-                  android:padding="16dp">
+                  android:padding="14dp">
 
                   <TextView
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="✈️ VUELOS TRACKER"
-                      android:textSize="26sp"
+                      android:text="🔒 GRUPO 4 · PRIVADO"
+                      android:textSize="22sp"
                       android:textStyle="bold"
-                      android:textColor="#00E5FF"
+                      android:textColor="#00FF9C"
                       android:gravity="center"
-                      android:layout_marginTop="8dp"
-                      android:layout_marginBottom="4dp"
-                      android:fontFamily="monospace"/>
+                      android:fontFamily="monospace"
+                      android:layout_marginBottom="4dp"/>
 
                   <TextView
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="CÓDIGO OACI · EJ: AEA054, CUB470"
+                      android:text="CIFRADO AES · SOLO USTEDES 4"
                       android:textSize="11sp"
                       android:textColor="#6B7C8C"
                       android:gravity="center"
-                      android:layout_marginBottom="16dp"
-                      android:fontFamily="monospace"/>
+                      android:fontFamily="monospace"
+                      android:layout_marginBottom="12dp"/>
 
-                  <EditText
-                      android:id="@+id/editFlight"
+                  <LinearLayout
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:hint="AEA054"
-                      android:inputType="textCapCharacters"
-                      android:singleLine="true"
-                      android:background="#111827"
-                      android:textColor="#E0E0E0"
-                      android:textColorHint="#4A5A6A"
-                      android:padding="14dp"
-                      android:layout_marginBottom="10dp"
-                      android:fontFamily="monospace"/>
+                      android:orientation="vertical"
+                      android:background="#0D1B2A"
+                      android:padding="12dp"
+                      android:layout_marginBottom="10dp">
+
+                      <EditText
+                          android:id="@+id/editAlias"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:hint="Tu alias de trabajo (ej: Yo, Juan)"
+                          android:textColor="#E0E0E0"
+                          android:textColorHint="#5A6B7B"
+                          android:inputType="text"
+                          android:singleLine="true"
+                          android:fontFamily="monospace"/>
+
+                      <EditText
+                          android:id="@+id/editSecret"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:hint="Clave secreta del grupo (igual los 4)"
+                          android:textColor="#E0E0E0"
+                          android:textColorHint="#5A6B7B"
+                          android:inputType="textPassword"
+                          android:singleLine="true"
+                          android:layout_marginTop="6dp"
+                          android:fontFamily="monospace"/>
+
+                      <EditText
+                          android:id="@+id/editPhones"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:hint="Teléfonos SMS de los otros 3 (coma)"
+                          android:textColor="#E0E0E0"
+                          android:textColorHint="#5A6B7B"
+                          android:inputType="phone"
+                          android:singleLine="true"
+                          android:layout_marginTop="6dp"
+                          android:fontFamily="monospace"/>
+
+                      <Button
+                          android:id="@+id/btnSave"
+                          android:layout_width="match_parent"
+                          android:layout_height="wrap_content"
+                          android:text="💾 GUARDAR Y ACTIVAR ESCUCHA"
+                          android:backgroundTint="#00FF9C"
+                          android:textColor="#06101E"
+                          android:layout_marginTop="8dp"/>
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="horizontal"
+                      android:layout_marginBottom="6dp">
+
+                      <Button
+                          android:id="@+id/btnListo"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:text="✅ Listo"
+                          android:textSize="12sp"
+                          android:backgroundTint="#1F2937"
+                          android:textColor="#00FF9C"/>
+
+                      <Button
+                          android:id="@+id/btnCamino"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:text="🚗 En camino"
+                          android:textSize="12sp"
+                          android:backgroundTint="#1F2937"
+                          android:textColor="#00FF9C"/>
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="horizontal"
+                      android:layout_marginBottom="6dp">
+
+                      <Button
+                          android:id="@+id/btnUbi"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:text="📍 Ubicación"
+                          android:textSize="12sp"
+                          android:backgroundTint="#1F2937"
+                          android:textColor="#00FF9C"/>
+
+                      <Button
+                          android:id="@+id/btnProblema"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:text="⚠️ Problema"
+                          android:textSize="12sp"
+                          android:backgroundTint="#78350F"
+                          android:textColor="#FDE68A"/>
+                  </LinearLayout>
 
                   <Button
-                      android:id="@+id/btnTrack"
+                      android:id="@+id/btnEmerg"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="➕ SEGUIR VUELO"
-                      android:backgroundTint="#00E5FF"
-                      android:textColor="#0A0F1E"
+                      android:text="🆘 EMERGENCIA (AVISO + GPS)"
+                      android:backgroundTint="#7F1D1D"
+                      android:textColor="#FECACA"
+                      android:layout_marginBottom="10dp"/>
+
+                  <TextView
+                      android:id="@+id/tvStatus"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:text="> CONFIGURA TUS DATOS Y GUARDA"
+                      android:textSize="12sp"
+                      android:textColor="#39FF14"
+                      android:fontFamily="monospace"
+                      android:layout_marginBottom="10dp"/>
+
+                  <LinearLayout
+                      android:id="@+id/llChat"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:orientation="vertical"
                       android:layout_marginBottom="10dp"/>
 
                   <LinearLayout
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
                       android:orientation="horizontal"
-                      android:layout_marginBottom="10dp">
+                      android:layout_marginBottom="8dp">
 
-                      <Button
-                          android:id="@+id/btnRefresh"
+                      <EditText
+                          android:id="@+id/editMsg"
                           android:layout_width="0dp"
                           android:layout_height="wrap_content"
                           android:layout_weight="1"
-                          android:text="🔄 ACTUALIZAR"
-                          android:backgroundTint="#1F2937"
-                          android:textColor="#00E5FF"
-                          android:layout_marginEnd="6dp"/>
+                          android:hint="Mensaje para el grupo..."
+                          android:textColor="#E0E0E0"
+                          android:textColorHint="#5A6B7B"
+                          android:background="#111827"
+                          android:padding="10dp"
+                          android:fontFamily="monospace"/>
 
                       <Button
-                          android:id="@+id/btnTest"
-                          android:layout_width="0dp"
+                          android:id="@+id/btnSend"
+                          android:layout_width="wrap_content"
                           android:layout_height="wrap_content"
-                          android:layout_weight="1"
-                          android:text="🔔 PROBAR AVISO"
-                          android:backgroundTint="#1F2937"
-                          android:textColor="#00E5FF"
+                          android:text="ENVIAR"
+                          android:backgroundTint="#00FF9C"
+                          android:textColor="#06101E"
                           android:layout_marginStart="6dp"/>
                   </LinearLayout>
 
                   <Button
-                      android:id="@+id/btnClear"
+                      android:id="@+id/btnSms"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="🛑 DETENER TODOS"
-                      android:backgroundTint="#7F1D1D"
-                      android:textColor="#FECACA"
-                      android:layout_marginBottom="12dp"/>
+                      android:text="📲 ENVIAR SOLO POR SMS"
+                      android:backgroundTint="#1E3A8A"
+                      android:textColor="#BFDBFE"
+                      android:layout_marginBottom="8dp"/>
 
-                  <TextView
-                      android:id="@+id/tvStatus"
+                  <Button
+                      android:id="@+id/btnLimpiar"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="> ESPERANDO CONSULTA..."
-                      android:textSize="12sp"
-                      android:textColor="#39FF14"
-                      android:layout_marginBottom="12dp"
-                      android:fontFamily="monospace"/>
-
-                  <LinearLayout
-                      android:id="@+id/llFlights"
-                      android:layout_width="match_parent"
-                      android:layout_height="wrap_content"
-                      android:orientation="vertical"/>
+                      android:text="🧹 LIMPIAR CHAT LOCAL"
+                      android:backgroundTint="#374151"
+                      android:textColor="#E5E7EB"/>
               </LinearLayout>
           </ScrollView>
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/example/vuelostracker/MainActivity.java
-          package com.example.vuelostracker;
+          cat << 'EOF' > app/src/main/java/com/example/grupo4chat/CryptoUtil.java
+          package com.example.grupo4chat;
 
-          import android.app.Activity;
-          import android.app.AlarmManager;
-          import android.app.NotificationChannel;
-          import android.app.NotificationManager;
-          import android.app.PendingIntent;
+          import android.util.Base64;
+
+          import org.json.JSONObject;
+
+          import java.security.MessageDigest;
+
+          import javax.crypto.Cipher;
+          import javax.crypto.spec.IvParameterSpec;
+          import javax.crypto.spec.SecretKeySpec;
+
+          public class CryptoUtil {
+
+              public static byte[] sha256(String s) {
+                  try {
+                      MessageDigest md = MessageDigest.getInstance("SHA-256");
+                      return md.digest(s.getBytes("UTF-8"));
+                  } catch (Exception e) {
+                      return new byte[32];
+                  }
+              }
+
+              public static String hex(byte[] bytes) {
+                  StringBuilder sb = new StringBuilder();
+                  for (byte b : bytes) {
+                      sb.append(String.format("%02x", b));
+                  }
+                  return sb.toString();
+              }
+
+              public static String derivarTopic(String secret) {
+                  byte[] key = sha256(secret);
+                  String h = hex(key);
+                  return "g4-" + h.substring(0, 24);
+              }
+
+              public static String hashCorto(String secret) {
+                  byte[] key = sha256(secret);
+                  return hex(key).substring(0, 6);
+              }
+
+              public static String cifrar(String secret, JSONObject payload) {
+                  try {
+                      byte[] keyBytes = sha256(secret);
+                      SecretKeySpec keySpec = new SecretKeySpec(keyBytes, "AES");
+                      byte[] iv = new byte[16];
+                      byte[] raw = payload.toString().getBytes("UTF-8");
+                      byte[] ivSrc = sha256(secret + "|iv|" + System.nanoTime() + "|" + raw.length);
+                      System.arraycopy(ivSrc, 0, iv, 0, 16);
+
+                      Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+                      cipher.init(Cipher.ENCRYPT_MODE, keySpec, new IvParameterSpec(iv));
+                      byte[] enc = cipher.doFinal(raw);
+
+                      byte[] combined = new byte[iv.length + enc.length];
+                      System.arraycopy(iv, 0, combined, 0, iv.length);
+                      System.arraycopy(enc, 0, combined, iv.length, enc.length);
+                      return Base64.encodeToString(combined, Base64.NO_WRAP);
+                  } catch (Exception e) {
+                      return "";
+                  }
+              }
+
+              public static JSONObject descifrar(String secret, String b64) {
+                  try {
+                      byte[] combined = Base64.decode(b64, Base64.NO_WRAP);
+                      if (combined.length <= 16) return null;
+                      byte[] iv = new byte[16];
+                      byte[] enc = new byte[combined.length - 16];
+                      System.arraycopy(combined, 0, iv, 0, 16);
+                      System.arraycopy(combined, 16, enc, 0, enc.length);
+
+                      byte[] keyBytes = sha256(secret);
+                      SecretKeySpec keySpec = new SecretKeySpec(keyBytes, "AES");
+                      Cipher cipher = Cipher.getInstance("AES/CBC/PKCS5Padding");
+                      cipher.init(Cipher.DECRYPT_MODE, keySpec, new IvParameterSpec(iv));
+                      byte[] dec = cipher.doFinal(enc);
+                      return new JSONObject(new String(dec, "UTF-8"));
+                  } catch (Exception e) {
+                      return null;
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/grupo4chat/NetHelper.java
+          package com.example.grupo4chat;
+
           import android.content.Context;
-          import android.content.Intent;
           import android.content.SharedPreferences;
-          import android.graphics.Color;
-          import android.graphics.Typeface;
-          import android.graphics.drawable.GradientDrawable;
           import android.os.Build;
-          import android.os.Bundle;
-          import android.view.View;
-          import android.widget.Button;
-          import android.widget.EditText;
-          import android.widget.LinearLayout;
-          import android.widget.TextView;
-          import android.widget.Toast;
 
           import org.json.JSONArray;
           import org.json.JSONObject;
@@ -269,574 +455,222 @@ jobs:
           import java.io.BufferedReader;
           import java.io.InputStream;
           import java.io.InputStreamReader;
+          import java.io.OutputStream;
           import java.net.HttpURLConnection;
           import java.net.URL;
           import java.text.SimpleDateFormat;
-          import java.util.ArrayList;
           import java.util.Date;
-          import java.util.HashMap;
-          import java.util.List;
+          import java.util.HashSet;
           import java.util.Locale;
-          import java.util.Map;
-          import java.util.regex.Matcher;
-          import java.util.regex.Pattern;
+          import java.util.Set;
           import java.util.zip.GZIPInputStream;
 
-          public class MainActivity extends Activity {
+          public class NetHelper {
 
-              EditText editFlight;
-              Button btnTrack, btnRefresh, btnTest, btnClear;
-              TextView tvStatus;
-              LinearLayout llFlights;
-              SharedPreferences prefs;
-              private static final Map<String, JSONObject> routeCache = new HashMap<String, JSONObject>();
-
-              public static class FlightInfo {
-                  public String flight;
-                  public boolean found;
-                  public String callsign = "";
-                  public String extra = "";
-                  public String rawSummary = "";
-                  public String eta = "";
+              public static SharedPreferences prefs(Context ctx) {
+                  return ctx.getSharedPreferences("grupo4", Context.MODE_PRIVATE);
               }
 
-              @Override
-              protected void onCreate(Bundle savedInstanceState) {
-                  super.onCreate(savedInstanceState);
-                  setContentView(R.layout.activity_main);
-
-                  editFlight = findViewById(R.id.editFlight);
-                  btnTrack = findViewById(R.id.btnTrack);
-                  btnRefresh = findViewById(R.id.btnRefresh);
-                  btnTest = findViewById(R.id.btnTest);
-                  btnClear = findViewById(R.id.btnClear);
-                  tvStatus = findViewById(R.id.tvStatus);
-                  llFlights = findViewById(R.id.llFlights);
-                  prefs = getSharedPreferences("vuelos", MODE_PRIVATE);
-
-                  if (Build.VERSION.SDK_INT >= 33) {
-                      requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
-                  }
-
-                  asegurarCanal(this);
-
-                  btnTrack.setOnClickListener(new View.OnClickListener() {
-                      @Override
-                      public void onClick(View v) {
-                          String vuelo = editFlight.getText().toString().toUpperCase(Locale.US).replace(" ", "").trim();
-                          if (vuelo.isEmpty()) {
-                              Toast.makeText(MainActivity.this, "Escribe un número de vuelo", Toast.LENGTH_SHORT).show();
-                              return;
-                          }
-                          agregarVuelo(vuelo);
-                          editFlight.setText("");
-                          programarAlarma(MainActivity.this);
-                          iniciarServicio();
-                          actualizarTodo();
-                      }
-                  });
-
-                  btnRefresh.setOnClickListener(new View.OnClickListener() {
-                      @Override
-                      public void onClick(View v) {
-                          actualizarTodo();
-                      }
-                  });
-
-                  btnTest.setOnClickListener(new View.OnClickListener() {
-                      @Override
-                      public void onClick(View v) {
-                          notificar(MainActivity.this, "Prueba de aviso ✈️", "Las notificaciones de VuelosTracker funcionan correctamente.");
-                          Toast.makeText(MainActivity.this, "Notificación de prueba enviada", Toast.LENGTH_SHORT).show();
-                      }
-                  });
-
-                  btnClear.setOnClickListener(new View.OnClickListener() {
-                      @Override
-                      public void onClick(View v) {
-                          prefs.edit().remove("vuelos_lista").apply();
-                          detenerServicioYAlarma();
-                          llFlights.removeAllViews();
-                          tvStatus.setText("> SEGUIMIENTO DETENIDO");
-                          Toast.makeText(MainActivity.this, "Todos los vuelos quitados", Toast.LENGTH_SHORT).show();
-                      }
-                  });
-
-                  List<String> iniciales = getVuelos();
-                  if (!iniciales.isEmpty()) {
-                      iniciarServicio();
-                      programarAlarma(this);
-                      actualizarTodo();
-                  } else {
-                      mostrarLista(new ArrayList<FlightInfo>());
-                  }
-              }
-
-              private void iniciarServicio() {
-                  Intent svc = new Intent(this, FlightTrackerService.class);
-                  if (Build.VERSION.SDK_INT >= 26) {
-                      startForegroundService(svc);
-                  } else {
-                      startService(svc);
-                  }
-              }
-
-              private void detenerServicioYAlarma() {
-                  stopService(new Intent(this, FlightTrackerService.class));
-                  AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
-                  Intent i = new Intent(this, FlightAlarmReceiver.class);
-                  PendingIntent pi = PendingIntent.getBroadcast(this, 100, i,
-                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  am.cancel(pi);
-              }
-
-              private List<String> getVuelos() {
-                  List<String> lista = new ArrayList<String>();
-                  String raw = prefs.getString("vuelos_lista", "");
-                  if (raw == null || raw.trim().isEmpty()) return lista;
-                  String[] partes = raw.split(",");
-                  for (String p : partes) {
-                      String v = p.trim().toUpperCase(Locale.US);
-                      if (!v.isEmpty() && !lista.contains(v)) lista.add(v);
-                  }
-                  return lista;
-              }
-
-              private void guardarVuelos(List<String> lista) {
-                  StringBuilder sb = new StringBuilder();
-                  for (int i = 0; i < lista.size(); i++) {
-                      if (i > 0) sb.append(",");
-                      sb.append(lista.get(i));
-                  }
-                  prefs.edit().putString("vuelos_lista", sb.toString()).apply();
-              }
-
-              private void agregarVuelo(String vuelo) {
-                  List<String> lista = getVuelos();
-                  if (!lista.contains(vuelo)) {
-                      lista.add(vuelo);
-                      guardarVuelos(lista);
-                  }
-              }
-
-              private void eliminarVuelo(String vuelo) {
-                  List<String> lista = getVuelos();
-                  lista.remove(vuelo);
-                  guardarVuelos(lista);
-                  prefs.edit().remove("estado_" + vuelo).apply();
-                  if (lista.isEmpty()) {
-                      detenerServicioYAlarma();
-                  }
-                  actualizarTodo();
-              }
-
-              private void programarAlarma(Context ctx) {
-                  AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-                  Intent i = new Intent(ctx, FlightAlarmReceiver.class);
-                  PendingIntent pi = PendingIntent.getBroadcast(ctx, 100, i,
-                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  long intervalo = 5 * 60 * 1000L;
-                  am.setInexactRepeating(AlarmManager.RTC_WAKEUP,
-                          System.currentTimeMillis() + intervalo,
-                          intervalo, pi);
-              }
-
-              private void actualizarTodo() {
-                  final List<String> vuelos = getVuelos();
-                  if (vuelos.isEmpty()) {
-                      tvStatus.setText("> SIN VUELOS EN SEGUIMIENTO");
-                      mostrarLista(new ArrayList<FlightInfo>());
-                      return;
-                  }
-                  tvStatus.setText("> CONSULTANDO " + vuelos.size() + " VUELO(S)...");
-                  new Thread(new Runnable() {
-                      @Override
-                      public void run() {
-                          final List<FlightInfo> infos = consultarOpenSkyMulti(vuelos);
-                          runOnUiThread(new Runnable() {
-                              @Override
-                              public void run() {
-                                  mostrarLista(infos);
-                                  String hora = new SimpleDateFormat("HH:mm:ss", Locale.US).format(new Date());
-                                  tvStatus.setText("> ÚLTIMA ACTUALIZACIÓN: " + hora + " (AUTO 5 MIN)");
-                                  for (int i = 0; i < infos.size(); i++) {
-                                      FlightInfo info = infos.get(i);
-                                      String key = "estado_" + info.flight;
-                                      String anterior = prefs.getString(key, "");
-                                      if (!info.rawSummary.equals(anterior)) {
-                                          prefs.edit().putString(key, info.rawSummary).apply();
-                                          if (info.found) {
-                                              notificar(MainActivity.this, "Vuelo " + info.flight, info.extra);
-                                          }
-                                      }
-                                  }
-                              }
-                          });
-                      }
-                  }).start();
-              }
-
-              private void mostrarLista(List<FlightInfo> infos) {
-                  llFlights.removeAllViews();
-                  if (infos == null || infos.isEmpty()) {
-                      TextView vacio = new TextView(this);
-                      vacio.setText("> NO HAY VUELOS GUARDADOS");
-                      vacio.setTextColor(Color.parseColor("#6B7C8C"));
-                      vacio.setTextSize(14f);
-                      vacio.setTypeface(Typeface.MONOSPACE);
-                      vacio.setPadding(8, 8, 8, 8);
-                      llFlights.addView(vacio);
-                      return;
-                  }
-                  for (int i = 0; i < infos.size(); i++) {
-                      final FlightInfo info = infos.get(i);
-                      LinearLayout card = new LinearLayout(this);
-                      card.setOrientation(LinearLayout.VERTICAL);
-                      card.setPadding(24, 20, 24, 20);
-
-                      GradientDrawable bg = new GradientDrawable();
-                      bg.setColor(Color.parseColor("#111827"));
-                      bg.setCornerRadius(24f);
-                      bg.setStroke(2, Color.parseColor("#00E5FF"));
-                      card.setBackground(bg);
-
-                      LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                              LinearLayout.LayoutParams.MATCH_PARENT,
-                              LinearLayout.LayoutParams.WRAP_CONTENT);
-                      lp.setMargins(0, 0, 0, 20);
-                      card.setLayoutParams(lp);
-
-                      TextView header = new TextView(this);
-                      header.setText("✈️ " + info.flight);
-                      header.setTextSize(18f);
-                      header.setTextColor(Color.parseColor("#00E5FF"));
-                      header.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
-
-                      LinearLayout headerRow = new LinearLayout(this);
-                      headerRow.setOrientation(LinearLayout.HORIZONTAL);
-                      headerRow.setLayoutParams(new LinearLayout.LayoutParams(
-                              LinearLayout.LayoutParams.MATCH_PARENT,
-                              LinearLayout.LayoutParams.WRAP_CONTENT));
-
-                      Button btnDel = new Button(this);
-                      btnDel.setText("✖");
-                      btnDel.setTextSize(14f);
-                      btnDel.setTextColor(Color.parseColor("#FECACA"));
-                      btnDel.setBackgroundColor(Color.TRANSPARENT);
-                      btnDel.setPadding(8, 0, 8, 0);
-                      btnDel.setOnClickListener(new View.OnClickListener() {
-                          @Override
-                          public void onClick(View v) {
-                              eliminarVuelo(info.flight);
-                          }
-                      });
-
-                      headerRow.addView(header, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-                      headerRow.addView(btnDel);
-
-                      TextView body = new TextView(this);
-                      body.setText(info.extra);
-                      body.setTextSize(13f);
-                      body.setTextColor(Color.parseColor("#E0E0E0"));
-                      body.setTypeface(Typeface.MONOSPACE);
-                      body.setLineSpacing(4f, 1.1f);
-                      body.setPadding(0, 10, 0, 0);
-
-                      card.addView(headerRow);
-                      card.addView(body);
-                      llFlights.addView(card);
-                  }
-              }
-
-              private static String normalizarNumeroVuelo(String vuelo) {
-                  if (vuelo == null) return "";
-                  String v = vuelo.toUpperCase(Locale.US).replace(" ", "").trim();
-                  Pattern p = Pattern.compile("^([A-Z]+)0*([0-9]+)([A-Z]*)$");
-                  Matcher m = p.matcher(v);
-                  if (m.matches()) {
-                      return m.group(1) + m.group(2) + m.group(3);
-                  }
-                  return v;
-              }
-
-              private static String httpGet(String urlStr) throws Exception {
-                  URL url = new URL(urlStr);
-                  HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                  conn.setConnectTimeout(15000);
-                  conn.setReadTimeout(20000);
-                  conn.setRequestProperty("Accept", "application/json");
-                  conn.setRequestProperty("User-Agent", "VuelosTracker/2.5 (Android)");
-                  int code = conn.getResponseCode();
-                  if (code != 200) {
-                      throw new Exception("HTTP " + code);
-                  }
-                  InputStream is = conn.getInputStream();
-                  if ("gzip".equalsIgnoreCase(conn.getContentEncoding())) {
-                      is = new GZIPInputStream(is);
-                  }
-                  BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
-                  StringBuilder sb = new StringBuilder();
-                  String line;
-                  while ((line = br.readLine()) != null) sb.append(line);
-                  br.close();
-                  return sb.toString();
-              }
-
-              private static double distanciaOrtodromica(double lat1, double lon1, double lat2, double lon2) {
-                  final int R = 6371000;
-                  double dLat = Math.toRadians(lat2 - lat1);
-                  double dLon = Math.toRadians(lon2 - lon1);
-                  double a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-                          + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
-                          * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-                  double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-                  return R * c;
-              }
-
-              private static JSONObject obtenerRuta(String callsign) {
-                  if (callsign == null) return null;
-                  String cs = callsign.trim().toUpperCase(Locale.US);
-                  if (cs.isEmpty()) return null;
-                  if (routeCache.containsKey(cs)) return routeCache.get(cs);
-
-                  JSONObject flightroute = null;
+              public static boolean publicarNtfy(String secret, String alias, String texto, long ts, String mid) {
                   try {
-                      String resp = httpGet("https://api.adsbdb.com/v0/callsign/" + cs);
-                      JSONObject json = new JSONObject(resp);
-                      Object responseObj = json.opt("response");
-                      if (responseObj instanceof JSONObject) {
-                          JSONObject respJson = (JSONObject) responseObj;
-                          JSONObject fr = respJson.optJSONObject("flightroute");
-                          if (fr != null) {
-                              flightroute = fr;
-                          }
-                      }
+                      String topic = CryptoUtil.derivarTopic(secret);
+                      JSONObject payload = new JSONObject();
+                      payload.put("u", alias);
+                      payload.put("m", texto);
+                      payload.put("ts", ts);
+                      payload.put("mid", mid);
+                      String cifrado = CryptoUtil.cifrar(secret, payload);
+                      if (cifrado.isEmpty()) return false;
+
+                      URL url = new URL("https://ntfy.sh/" + topic);
+                      HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                      conn.setConnectTimeout(10000);
+                      conn.setReadTimeout(10000);
+                      conn.setRequestMethod("POST");
+                      conn.setDoOutput(true);
+                      conn.setRequestProperty("Content-Type", "text/plain; charset=utf-8");
+                      OutputStream os = conn.getOutputStream();
+                      os.write(("ENC:" + cifrado).getBytes("UTF-8"));
+                      os.flush();
+                      os.close();
+                      int code = conn.getResponseCode();
+                      return code >= 200 && code < 300;
                   } catch (Exception e) {
-                      flightroute = null;
+                      return false;
                   }
-                  routeCache.put(cs, flightroute);
-                  return flightroute;
               }
 
-              private static FlightInfo parsearAvion(JSONObject ac, String vueloBuscado) {
-                  FlightInfo fi = new FlightInfo();
-                  fi.flight = vueloBuscado;
-                  fi.found = true;
-                  fi.callsign = ac.optString("flight", vueloBuscado).trim().toUpperCase(Locale.US);
+              public static void consultarNtfy(Context ctx) {
+                  SharedPreferences sp = prefs(ctx);
+                  String secret = sp.getString("secret", "");
+                  if (secret == null || secret.trim().isEmpty()) return;
 
-                  String operador = ac.optString("ownOp", "");
-                  String matricula = ac.optString("r", "");
-                  String tipo = ac.optString("t", "");
-                  double lat = ac.optDouble("lat", Double.NaN);
-                  double lon = ac.optDouble("lon", Double.NaN);
-
-                  boolean enTierra = false;
-                  double altM = Double.NaN;
-                  double altFt = Double.NaN;
-                  String altRaw = ac.optString("alt_baro", "");
-                  if (altRaw != null && altRaw.equalsIgnoreCase("ground")) {
-                      enTierra = true;
-                      altM = 0.0;
-                      altFt = 0.0;
-                  } else if (!ac.isNull("alt_baro")) {
-                      altFt = ac.optDouble("alt_baro", Double.NaN);
-                      if (!Double.isNaN(altFt)) altM = altFt * 0.3048;
-                  }
-
-                  double gsKts = ac.optDouble("gs", Double.NaN);
-                  double track = ac.optDouble("track", Double.NaN);
-                  double vrateFtMin = ac.optDouble("baro_rate", Double.NaN);
-                  double seenPos = ac.optDouble("seen_pos", Double.NaN);
-
-                  JSONObject fr = obtenerRuta(fi.callsign);
-
-                  StringBuilder sb = new StringBuilder();
-                  if (!operador.isEmpty()) sb.append("Operador: ").append(operador).append("\n");
-                  sb.append("Indicativo: ").append(fi.callsign).append("\n");
-                  if (!matricula.isEmpty()) sb.append("Matrícula: ").append(matricula).append("\n");
-                  if (!tipo.isEmpty()) sb.append("Tipo: ").append(tipo).append("\n");
-                  sb.append("Estado: ").append(enTierra ? "En tierra 🛬" : "En vuelo 🛫").append("\n");
-
-                  if (!Double.isNaN(altFt)) {
-                      int fl = (int) Math.round(altFt / 100.0);
-                      sb.append("Nivel de vuelo: FL").append(fl).append("\n");
-                      sb.append("Altitud: ").append(String.format(Locale.US, "%.0f ft (%.0f m)", altFt, altM)).append("\n");
-                  } else {
-                      sb.append("Altitud: Sin datos\n");
-                  }
-
-                  if (!Double.isNaN(gsKts)) {
-                      sb.append("Velocidad: ").append(String.format(Locale.US, "%.0f kts (%.0f km/h)", gsKts, gsKts * 1.852)).append("\n");
-                  } else {
-                      sb.append("Velocidad: Sin datos\n");
-                  }
-                  if (!Double.isNaN(track)) {
-                      sb.append("Rumbo: ").append(String.format(Locale.US, "%.0f°", track)).append("\n");
-                  }
-                  if (!Double.isNaN(vrateFtMin)) {
-                      sb.append("Vel. vertical: ").append(String.format(Locale.US, "%.0f ft/min", vrateFtMin)).append("\n");
-                  }
-                  if (!Double.isNaN(lat) && !Double.isNaN(lon)) {
-                      sb.append("Posición: ").append(String.format(Locale.US, "%.4f, %.4f", lat, lon)).append("\n");
-                  } else {
-                      sb.append("Posición: Sin datos\n");
-                  }
-
-                  String etaLine = "Estimado de llegada: Sin datos de ruta";
-                  if (fr != null) {
-                      JSONObject orig = fr.optJSONObject("origin");
-                      JSONObject dest = fr.optJSONObject("destination");
-                      String origCode = orig != null ? orig.optString("iata_code", orig.optString("icao_code", "?")) : "?";
-                      String destCode = dest != null ? dest.optString("iata_code", dest.optString("icao_code", "?")) : "?";
-                      String destName = dest != null ? dest.optString("name", "") : "";
-                      if (dest != null || orig != null) {
-                          sb.append("Ruta: ").append(origCode).append(" → ").append(destCode);
-                          if (!destName.isEmpty()) sb.append(" (").append(destName).append(")");
-                          sb.append("\n");
-                      }
-                      if (enTierra) {
-                          etaLine = "Estimado de llegada: En tierra";
-                      } else if (dest != null && !Double.isNaN(lat) && !Double.isNaN(lon) && !Double.isNaN(gsKts) && gsKts > 50) {
-                          double dLat = dest.optDouble("latitude", Double.NaN);
-                          double dLon = dest.optDouble("longitude", Double.NaN);
-                          if (!Double.isNaN(dLat) && !Double.isNaN(dLon)) {
-                              double distM = distanciaOrtodromica(lat, lon, dLat, dLon);
-                              double distKm = distM / 1000.0;
-                              double velMs = gsKts * 0.514444;
-                              if (velMs > 10) {
-                                  double seg = distM / velMs;
-                                  int horas = (int) (seg / 3600);
-                                  int mins = (int) ((seg % 3600) / 60);
-                                  long etaMillis = System.currentTimeMillis() + (long) (seg * 1000);
-                                  String etaHora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(etaMillis));
-                                  etaLine = String.format(Locale.US,
-                                          "Estimado de llegada: %s (en %dh %02dm)\nDistancia restante: %.0f km",
-                                          etaHora, horas, mins, distKm);
-                              }
-                          }
-                      }
-                  }
-                  sb.append(etaLine).append("\n");
-
-                  if (!Double.isNaN(seenPos)) {
-                      sb.append("Actualizado hace: ").append(String.format(Locale.US, "%.0f s", seenPos)).append("\n");
-                  }
-
-                  fi.eta = etaLine;
-                  fi.extra = sb.toString().trim();
-                  fi.rawSummary = fi.extra;
-                  return fi;
-              }
-
-              private static FlightInfo buscarEnProveedor(String baseUrl, String vuelo, String nombreProv) {
-                  FlightInfo fi = new FlightInfo();
-                  fi.flight = vuelo;
-                  fi.found = false;
-                  fi.rawSummary = "No localizado en " + nombreProv;
-                  fi.extra = "> NO LOCALIZADO AHORA EN " + nombreProv + "\nPuede estar sin cobertura ADS-B.\nSe revisará cada 5 min.";
+                  String topic = CryptoUtil.derivarTopic(secret);
+                  long lastTime = sp.getLong("last_ntfy", 0L);
+                  String since = (lastTime > 2) ? String.valueOf(lastTime - 2) : "30s";
+                  String urlStr = "https://ntfy.sh/" + topic + "/json?poll=1&since=" + since;
 
                   try {
-                      String url = baseUrl + vuelo;
-                      String resp = httpGet(url);
-                      JSONObject json = new JSONObject(resp);
-                      JSONArray ac = json.optJSONArray("ac");
-                      if (ac == null) ac = json.optJSONArray("aircraft");
-                      if (ac != null && ac.length() > 0) {
-                          return parsearAvion(ac.getJSONObject(0), vuelo);
+                      URL url = new URL(urlStr);
+                      HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                      conn.setConnectTimeout(10000);
+                      conn.setReadTimeout(15000);
+                      conn.setRequestProperty("Accept-Encoding", "gzip");
+                      int code = conn.getResponseCode();
+                      if (code != 200) return;
+                      InputStream is = conn.getInputStream();
+                      if ("gzip".equalsIgnoreCase(conn.getContentEncoding())) {
+                          is = new GZIPInputStream(is);
                       }
-                      String norm = normalizarNumeroVuelo(vuelo);
-                      if (!norm.equals(vuelo)) {
-                          String resp2 = httpGet(baseUrl + norm);
-                          JSONObject json2 = new JSONObject(resp2);
-                          JSONArray ac2 = json2.optJSONArray("ac");
-                          if (ac2 == null) ac2 = json2.optJSONArray("aircraft");
-                          if (ac2 != null && ac2.length() > 0) {
-                              return parsearAvion(ac2.getJSONObject(0), vuelo);
+                      BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+                      String line;
+                      long maxTime = lastTime;
+                      Set<String> seen = getSeenMids(sp);
+                      boolean changed = false;
+
+                      while ((line = br.readLine()) != null) {
+                          if (line.trim().isEmpty()) continue;
+                          try {
+                              JSONObject ev = new JSONObject(line);
+                              if (!"message".equals(ev.optString("event", ""))) continue;
+                              long tSec = ev.optLong("time", 0L);
+                              if (tSec > maxTime) maxTime = tSec;
+
+                              String body = ev.optString("message", "");
+                              if (!body.startsWith("ENC:")) continue;
+                              String b64 = body.substring(4);
+                              JSONObject m = CryptoUtil.descifrar(secret, b64);
+                              if (m == null) continue;
+
+                              String mid = m.optString("mid", "");
+                              if (mid.isEmpty()) mid = String.valueOf(m.optLong("ts", tSec));
+                              if (seen.contains(mid)) continue;
+                              seen.add(mid);
+
+                              String u = m.optString("u", "?");
+                              String msg = m.optString("m", "");
+                              long ts = m.optLong("ts", tSec * 1000L);
+                              String hora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ts));
+                              if (!msg.isEmpty()) {
+                                  MainActivity.guardarMensaje(ctx, u, msg, hora, false);
+                                  MainActivity.notificar(ctx, "Grupo4 · " + u, msg);
+                                  changed = true;
+                              }
+                          } catch (Exception e) {
                           }
                       }
+                      br.close();
+                      if (maxTime > lastTime) {
+                          sp.edit().putLong("last_ntfy", maxTime).apply();
+                      }
+                      if (changed) guardarSeenMids(sp, seen);
                   } catch (Exception e) {
-                      fi.rawSummary = "Error " + nombreProv + ": " + e.getMessage();
-                      fi.extra = "⚠️ ERROR " + nombreProv + ":\n" + e.getMessage();
-                  }
-                  return fi;
-              }
-
-              public static List<FlightInfo> consultarOpenSkyMulti(List<String> vuelos) {
-                  List<FlightInfo> resultados = new ArrayList<FlightInfo>();
-                  for (int i = 0; i < vuelos.size(); i++) {
-                      String vuelo = vuelos.get(i).toUpperCase(Locale.US);
-                      FlightInfo fi = buscarEnProveedor("https://api.airplanes.live/v2/callsign/", vuelo, "Airplanes.live");
-                      if (!fi.found) {
-                          FlightInfo fi2 = buscarEnProveedor("https://api.adsb.lol/v2/callsign/", vuelo, "ADSB.lol");
-                          if (fi2.found) {
-                              fi = fi2;
-                          } else if (fi.rawSummary != null && fi.rawSummary.startsWith("Error")) {
-                              fi = fi2;
-                          }
-                      }
-                      resultados.add(fi);
-                  }
-                  return resultados;
-              }
-
-              public static void asegurarCanal(Context ctx) {
-                  if (Build.VERSION.SDK_INT >= 26) {
-                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                      NotificationChannel ch = new NotificationChannel("vuelos", "Vuelos", NotificationManager.IMPORTANCE_HIGH);
-                      ch.setDescription("Avisos de cambios de vuelos");
-                      nm.createNotificationChannel(ch);
-
-                      NotificationChannel bg = new NotificationChannel("vuelos_bg", "Seguimiento activo", NotificationManager.IMPORTANCE_LOW);
-                      bg.setDescription("Aviso fijo mientras se revisan vuelos");
-                      nm.createNotificationChannel(bg);
                   }
               }
 
-              public static void notificar(Context ctx, String titulo, String texto) {
-                  asegurarCanal(ctx);
-                  NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                  Intent i = new Intent(ctx, MainActivity.class);
-                  i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                  PendingIntent pi = PendingIntent.getActivity(ctx, 0, i, PendingIntent.FLAG_IMMUTABLE);
-                  android.app.Notification.Builder b;
-                  if (Build.VERSION.SDK_INT >= 26) {
-                      b = new android.app.Notification.Builder(ctx, "vuelos");
-                  } else {
-                      b = new android.app.Notification.Builder(ctx);
+              private static Set<String> getSeenMids(SharedPreferences sp) {
+                  Set<String> set = new HashSet<String>();
+                  String raw = sp.getString("seen_mids", "");
+                  if (raw != null && !raw.isEmpty()) {
+                      String[] arr = raw.split(",");
+                      for (String s : arr) if (!s.isEmpty()) set.add(s);
                   }
-                  b.setSmallIcon(android.R.drawable.ic_dialog_info)
-                   .setContentTitle(titulo)
-                   .setContentText(texto)
-                   .setStyle(new android.app.Notification.BigTextStyle().bigText(texto))
-                   .setContentIntent(pi)
-                   .setAutoCancel(true);
-                  nm.notify((int) (System.currentTimeMillis() % 10000), b.build());
+                  return set;
+              }
+
+              private static void guardarSeenMids(SharedPreferences sp, Set<String> set) {
+                  StringBuilder sb = new StringBuilder();
+                  int c = 0;
+                  for (String s : set) {
+                      if (c >= 200) break;
+                      if (sb.length() > 0) sb.append(",");
+                      sb.append(s);
+                      c++;
+                  }
+                  sp.edit().putString("seen_mids", sb.toString()).apply();
               }
           }
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/example/vuelostracker/FlightTrackerService.java
-          package com.example.vuelostracker;
+          cat << 'EOF' > app/src/main/java/com/example/grupo4chat/SmsReceiver.java
+          package com.example.grupo4chat;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.telephony.SmsMessage;
+
+          import org.json.JSONObject;
+
+          import java.text.SimpleDateFormat;
+          import java.util.Date;
+          import java.util.Locale;
+
+          public class SmsReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  try {
+                      SharedPreferences sp = NetHelper.prefs(context);
+                      String secret = sp.getString("secret", "");
+                      if (secret == null || secret.trim().isEmpty()) return;
+
+                      Bundle bundle = intent.getExtras();
+                      if (bundle == null) return;
+                      Object[] pdus = (Object[]) bundle.get("pdus");
+                      String format = bundle.getString("format");
+                      if (pdus == null) return;
+
+                      for (Object pdu : pdus) {
+                          SmsMessage sms;
+                          if (Build.VERSION.SDK_INT >= 23) {
+                              sms = SmsMessage.createFromPdu((byte[]) pdu, format);
+                          } else {
+                              sms = SmsMessage.createFromPdu((byte[]) pdu);
+                          }
+                          if (sms == null) continue;
+                          String body = sms.getMessageBody();
+                          if (body == null || !body.startsWith("[G4]")) continue;
+
+                          String b64 = body.substring(4).trim();
+                          JSONObject m = CryptoUtil.descifrar(secret, b64);
+                          if (m == null) continue;
+
+                          String u = m.optString("u", "SMS");
+                          String msg = m.optString("m", "");
+                          long ts = m.optLong("ts", System.currentTimeMillis());
+                          String hora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ts));
+                          if (!msg.isEmpty()) {
+                              MainActivity.guardarMensaje(context, u + " (SMS)", msg, hora, true);
+                              MainActivity.notificar(context, "SMS Grupo4 · " + u, msg);
+                          }
+                      }
+                  } catch (Exception e) {
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/example/grupo4chat/ChatService.java
+          package com.example.grupo4chat;
 
           import android.app.Notification;
           import android.app.PendingIntent;
           import android.app.Service;
           import android.content.Context;
           import android.content.Intent;
-          import android.content.SharedPreferences;
           import android.os.Build;
           import android.os.IBinder;
           import android.os.PowerManager;
 
-          import java.util.ArrayList;
-          import java.util.List;
-          import java.util.Locale;
           import java.util.concurrent.Executors;
           import java.util.concurrent.ScheduledExecutorService;
           import java.util.concurrent.TimeUnit;
 
-          public class FlightTrackerService extends Service {
-              private static final int FG_ID = 999;
+          public class ChatService extends Service {
+              private static final int FG_ID = 888;
               private ScheduledExecutorService executor;
               public static volatile boolean isRunning = false;
 
@@ -854,13 +688,13 @@ jobs:
                   PendingIntent pi = PendingIntent.getActivity(this, 0, i, PendingIntent.FLAG_IMMUTABLE);
                   Notification.Builder b;
                   if (Build.VERSION.SDK_INT >= 26) {
-                      b = new Notification.Builder(this, "vuelos_bg");
+                      b = new Notification.Builder(this, "grupo4_bg");
                   } else {
                       b = new Notification.Builder(this);
                   }
-                  return b.setSmallIcon(android.R.drawable.ic_menu_mylocation)
-                          .setContentTitle("VuelosTracker activo")
-                          .setContentText("Revisando vuelos cada 5 minutos")
+                  return b.setSmallIcon(android.R.drawable.ic_menu_send)
+                          .setContentTitle("Grupo4 Privado activo")
+                          .setContentText("Escuchando mensajes del grupo...")
                           .setContentIntent(pi)
                           .setOngoing(true)
                           .build();
@@ -873,52 +707,25 @@ jobs:
                       executor.scheduleAtFixedRate(new Runnable() {
                           @Override
                           public void run() {
-                              revisarVuelos();
+                              revisar();
                           }
-                      }, 10, 300, TimeUnit.SECONDS);
+                      }, 2, 8, TimeUnit.SECONDS);
                   }
                   return START_STICKY;
               }
 
-              private void revisarVuelos() {
+              private void revisar() {
+                  PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+                  PowerManager.WakeLock wl = null;
                   try {
-                      SharedPreferences prefs = getSharedPreferences("vuelos", MODE_PRIVATE);
-                      String raw = prefs.getString("vuelos_lista", "");
-                      if (raw == null || raw.trim().isEmpty()) {
-                          stopSelf();
-                          return;
+                      if (pm != null) {
+                          wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "Grupo4::Poll");
+                          wl.acquire(15000);
                       }
-                      List<String> vuelos = new ArrayList<String>();
-                      String[] partes = raw.split(",");
-                      for (String p : partes) {
-                          String v = p.trim().toUpperCase(Locale.US);
-                          if (!v.isEmpty() && !vuelos.contains(v)) vuelos.add(v);
-                      }
-                      if (vuelos.isEmpty()) {
-                          stopSelf();
-                          return;
-                      }
-
-                      PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                      PowerManager.WakeLock wl = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "VuelosTracker::Check");
-                      wl.acquire(60000);
-                      try {
-                          List<MainActivity.FlightInfo> infos = MainActivity.consultarOpenSkyMulti(vuelos);
-                          for (int i = 0; i < infos.size(); i++) {
-                              MainActivity.FlightInfo info = infos.get(i);
-                              String key = "estado_" + info.flight;
-                              String anterior = prefs.getString(key, "");
-                              if (!info.rawSummary.equals(anterior)) {
-                                  prefs.edit().putString(key, info.rawSummary).apply();
-                                  if (info.found) {
-                                      MainActivity.notificar(FlightTrackerService.this, "Actualización de vuelo " + info.flight, info.extra);
-                                  }
-                              }
-                          }
-                      } finally {
-                          if (wl.isHeld()) wl.release();
-                      }
+                      NetHelper.consultarNtfy(getApplicationContext());
                   } catch (Exception e) {
+                  } finally {
+                      if (wl != null && wl.isHeld()) wl.release();
                   }
               }
 
@@ -939,57 +746,445 @@ jobs:
           }
           EOF
 
-          cat << 'EOF' > app/src/main/java/com/example/vuelostracker/FlightAlarmReceiver.java
-          package com.example.vuelostracker;
+          cat << 'EOF' > app/src/main/java/com/example/grupo4chat/MainActivity.java
+          package com.example.grupo4chat;
 
-          import android.app.AlarmManager;
+          import android.Manifest;
+          import android.app.Activity;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
           import android.app.PendingIntent;
-          import android.content.BroadcastReceiver;
           import android.content.Context;
           import android.content.Intent;
           import android.content.SharedPreferences;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.graphics.Typeface;
+          import android.graphics.drawable.GradientDrawable;
+          import android.location.Location;
+          import android.location.LocationManager;
           import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.telephony.SmsManager;
+          import android.view.View;
+          import android.widget.Button;
+          import android.widget.EditText;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          import android.widget.Toast;
 
-          public class FlightAlarmReceiver extends BroadcastReceiver {
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          import java.text.SimpleDateFormat;
+          import java.util.ArrayList;
+          import java.util.Date;
+          import java.util.List;
+          import java.util.Locale;
+
+          public class MainActivity extends Activity {
+
+              EditText editAlias, editSecret, editPhones, editMsg;
+              Button btnSave, btnSend, btnSms, btnListo, btnCamino, btnUbi, btnProblema, btnEmerg, btnLimpiar;
+              TextView tvStatus;
+              LinearLayout llChat;
+              SharedPreferences prefs;
+              Handler handler = new Handler();
+              Runnable refrescarUi;
+
               @Override
-              public void onReceive(Context context, Intent intent) {
-                  SharedPreferences prefs = context.getSharedPreferences("vuelos", Context.MODE_PRIVATE);
-                  String raw = prefs.getString("vuelos_lista", "");
-                  if (raw == null || raw.trim().isEmpty()) return;
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  setContentView(R.layout.activity_main);
 
-                  if (!FlightTrackerService.isRunning) {
-                      try {
-                          Intent svc = new Intent(context, FlightTrackerService.class);
-                          if (Build.VERSION.SDK_INT >= 26) {
-                              context.startForegroundService(svc);
-                          } else {
-                              context.startService(svc);
+                  editAlias = findViewById(R.id.editAlias);
+                  editSecret = findViewById(R.id.editSecret);
+                  editPhones = findViewById(R.id.editPhones);
+                  editMsg = findViewById(R.id.editMsg);
+                  btnSave = findViewById(R.id.btnSave);
+                  btnSend = findViewById(R.id.btnSend);
+                  btnSms = findViewById(R.id.btnSms);
+                  btnListo = findViewById(R.id.btnListo);
+                  btnCamino = findViewById(R.id.btnCamino);
+                  btnUbi = findViewById(R.id.btnUbi);
+                  btnProblema = findViewById(R.id.btnProblema);
+                  btnEmerg = findViewById(R.id.btnEmerg);
+                  btnLimpiar = findViewById(R.id.btnLimpiar);
+                  tvStatus = findViewById(R.id.tvStatus);
+                  llChat = findViewById(R.id.llChat);
+
+                  prefs = NetHelper.prefs(this);
+                  asegurarCanal(this);
+                  pedirPermisos();
+
+                  editAlias.setText(prefs.getString("alias", ""));
+                  editSecret.setText(prefs.getString("secret", ""));
+                  editPhones.setText(prefs.getString("phones", ""));
+
+                  btnSave.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          String alias = editAlias.getText().toString().trim();
+                          String secret = editSecret.getText().toString().trim();
+                          String phones = editPhones.getText().toString().trim();
+                          if (alias.isEmpty() || secret.length() < 4) {
+                              Toast.makeText(MainActivity.this, "Alias y clave (mínimo 4 caracteres) obligatorios", Toast.LENGTH_LONG).show();
+                              return;
                           }
-                      } catch (Exception e) {
+                          prefs.edit()
+                                  .putString("alias", alias)
+                                  .putString("secret", secret)
+                                  .putString("phones", phones)
+                                  .apply();
+                          iniciarServicio();
+                          tvStatus.setText("> CONFIGURADO · CIFRADO ACTIVO · ESCUCHANDO");
+                          Toast.makeText(MainActivity.this, "Configuración guardada", Toast.LENGTH_SHORT).show();
+                      }
+                  });
+
+                  btnSend.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          String txt = editMsg.getText().toString().trim();
+                          if (txt.isEmpty()) return;
+                          enviarMensaje(txt, false, false);
+                          editMsg.setText("");
+                      }
+                  });
+
+                  btnSms.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          String txt = editMsg.getText().toString().trim();
+                          if (txt.isEmpty()) {
+                              Toast.makeText(MainActivity.this, "Escribe un mensaje", Toast.LENGTH_SHORT).show();
+                              return;
+                          }
+                          enviarMensaje(txt, true, false);
+                          editMsg.setText("");
+                      }
+                  });
+
+                  btnListo.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          enviarMensaje("✅ Listo / terminado", false, false);
+                      }
+                  });
+                  btnCamino.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          enviarMensaje("🚗 Voy en camino", false, false);
+                      }
+                  });
+                  btnUbi.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          enviarMensaje("📍 Mi ubicación actual", false, true);
+                      }
+                  });
+                  btnProblema.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          enviarMensaje("⚠️ Atención / problema en el trabajo", false, true);
+                      }
+                  });
+                  btnEmerg.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          enviarMensaje("🆘 EMERGENCIA", true, true);
+                      }
+                  });
+                  btnLimpiar.setOnClickListener(new View.OnClickListener() {
+                      @Override
+                      public void onClick(View v) {
+                          prefs.edit().putString("hist", "[]").apply();
+                          mostrarHistorial();
+                      }
+                  });
+
+                  if (!prefs.getString("secret", "").isEmpty()) {
+                      iniciarServicio();
+                      tvStatus.setText("> ESCUCHANDO MENSAJES DEL GRUPO");
+                  }
+
+                  refrescarUi = new Runnable() {
+                      @Override
+                      public void run() {
+                          mostrarHistorial();
+                          handler.postDelayed(this, 2500);
+                      }
+                  };
+                  handler.post(refrescarUi);
+              }
+
+              private void iniciarServicio() {
+                  Intent svc = new Intent(this, ChatService.class);
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      startForegroundService(svc);
+                  } else {
+                      startService(svc);
+                  }
+              }
+
+              private void pedirPermisos() {
+                  if (Build.VERSION.SDK_INT >= 23) {
+                      List<String> p = new ArrayList<String>();
+                      if (checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED)
+                          p.add(Manifest.permission.SEND_SMS);
+                      if (checkSelfPermission(Manifest.permission.RECEIVE_SMS) != PackageManager.PERMISSION_GRANTED)
+                          p.add(Manifest.permission.RECEIVE_SMS);
+                      if (checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                          p.add(Manifest.permission.ACCESS_FINE_LOCATION);
+                      if (checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED)
+                          p.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+                      if (!p.isEmpty()) {
+                          requestPermissions(p.toArray(new String[0]), 101);
+                      }
+                      if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                          requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 102);
+                      }
+                  }
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  mostrarHistorial();
+                  if (refrescarUi != null) handler.post(refrescarUi);
+              }
+
+              @Override
+              protected void onDestroy() {
+                  if (handler != null && refrescarUi != null) handler.removeCallbacks(refrescarUi);
+                  super.onDestroy();
+              }
+
+              private String obtenerUbicacionTexto() {
+                  try {
+                      if (Build.VERSION.SDK_INT >= 23
+                              && checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                              && checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                          return "";
+                      }
+                      LocationManager lm = (LocationManager) getSystemService(Context.LOCATION_SERVICE);
+                      if (lm == null) return "";
+                      Location loc = lm.getLastKnownLocation(LocationManager.GPS_PROVIDER);
+                      if (loc == null) loc = lm.getLastKnownLocation(LocationManager.NETWORK_PROVIDER);
+                      if (loc != null) {
+                          return String.format(Locale.US, " 📍%.5f, %.5f", loc.getLatitude(), loc.getLongitude());
+                      }
+                  } catch (Exception e) {
+                  }
+                  return "";
+              }
+
+              private void enviarMensaje(String texto, boolean forzarSms, boolean conUbicacion) {
+                  String alias = prefs.getString("alias", "Anon");
+                  String secret = prefs.getString("secret", "");
+                  String phones = prefs.getString("phones", "");
+                  if (alias == null || alias.trim().isEmpty() || secret == null || secret.trim().isEmpty()) {
+                      Toast.makeText(this, "Guarda primero tu alias y la clave secreta", Toast.LENGTH_SHORT).show();
+                      return;
+                  }
+                  String finalText = texto;
+                  if (conUbicacion) {
+                      String ubi = obtenerUbicacionTexto();
+                      if (!ubi.isEmpty()) finalText += ubi;
+                  }
+
+                  long ts = System.currentTimeMillis();
+                  String hora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ts));
+                  String mid = ts + "-" + alias.hashCode() + "-" + (int)(Math.random() * 9000);
+
+                  if (!forzarSms) {
+                      boolean ok = NetHelper.publicarNtfy(secret, alias, finalText, ts, mid);
+                      if (ok) {
+                          guardarMensaje(this, alias, finalText, hora, false, mid);
+                          tvStatus.setText("> ENVIADO CIFRADO POR INTERNET (" + hora + ")");
+                          mostrarHistorial();
+                          return;
+                      } else {
+                          tvStatus.setText("> SIN INTERNET · INTENTANDO SMS CIFRADO...");
                       }
                   }
 
-                  AlarmManager am = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-                  Intent i = new Intent(context, FlightAlarmReceiver.class);
-                  PendingIntent pi = PendingIntent.getBroadcast(context, 100, i,
-                          PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                  long intervalo = 5 * 60 * 1000L;
-                  long cuando = System.currentTimeMillis() + intervalo;
-                  if (Build.VERSION.SDK_INT >= 23) {
-                      am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cuando, pi);
+                  if (phones == null || phones.trim().isEmpty()) {
+                      Toast.makeText(this, "Sin internet y no hay teléfonos SMS guardados", Toast.LENGTH_LONG).show();
+                      return;
+                  }
+
+                  boolean smsOk = enviarSmsATodos(secret, phones, alias, finalText, ts, mid);
+                  if (smsOk) {
+                      guardarMensaje(this, alias + " (SMS)", finalText, hora, true, mid);
+                      tvStatus.setText("> ENVIADO CIFRADO POR SMS (" + hora + ")");
+                      mostrarHistorial();
                   } else {
-                      am.set(AlarmManager.RTC_WAKEUP, cuando, pi);
+                      tvStatus.setText("> ERROR: REVISA PERMISO DE SMS");
+                      Toast.makeText(this, "No se pudo enviar SMS. Revisa permisos.", Toast.LENGTH_LONG).show();
+                  }
+              }
+
+              private boolean enviarSmsATodos(String secret, String phones, String alias, String texto, long ts, String mid) {
+                  if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
+                      requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 101);
+                      return false;
+                  }
+                  try {
+                      JSONObject payload = new JSONObject();
+                      payload.put("u", alias);
+                      payload.put("m", texto);
+                      payload.put("ts", ts);
+                      payload.put("mid", mid);
+                      String cifrado = CryptoUtil.cifrar(secret, payload);
+                      if (cifrado.isEmpty()) return false;
+                      String cuerpo = "[G4]" + cifrado;
+
+                      String[] partes = phones.split("[,;\\n]+");
+                      SmsManager sm;
+                      if (Build.VERSION.SDK_INT >= 31) {
+                          sm = getSystemService(SmsManager.class);
+                      } else {
+                          sm = SmsManager.getDefault();
+                      }
+                      if (sm == null) return false;
+                      boolean alguno = false;
+                      for (String p : partes) {
+                          String num = p.trim();
+                          if (num.length() < 5) continue;
+                          if (cuerpo.length() > 150) {
+                              ArrayList<String> parts = sm.divideMessage(cuerpo);
+                              sm.sendMultipartTextMessage(num, null, parts, null, null);
+                          } else {
+                              sm.sendTextMessage(num, null, cuerpo, null, null);
+                          }
+                          alguno = true;
+                      }
+                      return alguno;
+                  } catch (Exception e) {
+                      return false;
+                  }
+              }
+
+              public static synchronized void guardarMensaje(Context ctx, String autor, String texto, String hora, boolean esSms, String mid) {
+                  try {
+                      SharedPreferences sp = ctx.getSharedPreferences("grupo4", Context.MODE_PRIVATE);
+                      if (mid != null && !mid.isEmpty()) {
+                          String mids = sp.getString("seen_mids", "");
+                          if (mids.contains(mid)) return;
+                          String nuevos = (mids.isEmpty() ? "" : mids + ",") + mid;
+                          sp.edit().putString("seen_mids", nuevos).apply();
+                      }
+                      String raw = sp.getString("hist", "[]");
+                      JSONArray arr = new JSONArray(raw);
+                      JSONObject obj = new JSONObject();
+                      obj.put("u", autor);
+                      obj.put("m", texto);
+                      obj.put("h", hora);
+                      obj.put("sms", esSms);
+                      arr.put(obj);
+                      if (arr.length() > 120) {
+                          JSONArray nueva = new JSONArray();
+                          for (int i = arr.length() - 120; i < arr.length(); i++) {
+                              nueva.put(arr.get(i));
+                          }
+                          arr = nueva;
+                      }
+                      sp.edit().putString("hist", arr.toString()).apply();
+                  } catch (Exception e) {
+                  }
+              }
+
+              public static void guardarMensaje(Context ctx, String autor, String texto, String hora, boolean esSms) {
+                  guardarMensaje(ctx, autor, texto, hora, esSms, null);
+              }
+
+              private void mostrarHistorial() {
+                  try {
+                      String raw = prefs.getString("hist", "[]");
+                      JSONArray arr = new JSONArray(raw);
+                      llChat.removeAllViews();
+                      int inicio = Math.max(0, arr.length() - 30);
+                      for (int i = inicio; i < arr.length(); i++) {
+                          JSONObject o = arr.getJSONObject(i);
+                          String u = o.optString("u", "?");
+                          String m = o.optString("m", "");
+                          String h = o.optString("h", "");
+                          boolean sms = o.optBoolean("sms", false);
+
+                          LinearLayout card = new LinearLayout(this);
+                          card.setOrientation(LinearLayout.VERTICAL);
+                          card.setPadding(18, 12, 18, 12);
+                          GradientDrawable bg = new GradientDrawable();
+                          bg.setColor(Color.parseColor(sms ? "#1E1B4B" : "#0F172A"));
+                          bg.setCornerRadius(16f);
+                          bg.setStroke(2, Color.parseColor(sms ? "#818CF8" : "#00FF9C"));
+                          card.setBackground(bg);
+                          LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                                  LinearLayout.LayoutParams.MATCH_PARENT,
+                                  LinearLayout.LayoutParams.WRAP_CONTENT);
+                          lp.setMargins(0, 0, 0, 12);
+                          card.setLayoutParams(lp);
+
+                          TextView tv = new TextView(this);
+                          tv.setText("[" + h + "] " + u + "\n" + m);
+                          tv.setTextColor(Color.parseColor("#E0E0E0"));
+                          tv.setTextSize(13f);
+                          tv.setTypeface(Typeface.MONOSPACE);
+                          card.addView(tv);
+                          llChat.addView(card);
+                      }
+                  } catch (Exception e) {
+                  }
+              }
+
+              public static void asegurarCanal(Context ctx) {
+                  if (Build.VERSION.SDK_INT >= 26) {
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      NotificationChannel ch = new NotificationChannel("grupo4", "Grupo4 Mensajes", NotificationManager.IMPORTANCE_HIGH);
+                      ch.setDescription("Mensajes y alertas del grupo de trabajo");
+                      nm.createNotificationChannel(ch);
+
+                      NotificationChannel bg = new NotificationChannel("grupo4_bg", "Grupo4 Activo", NotificationManager.IMPORTANCE_LOW);
+                      bg.setDescription("Aviso fijo de escucha en segundo plano");
+                      nm.createNotificationChannel(bg);
+                  }
+              }
+
+              public static void notificar(Context ctx, String titulo, String texto) {
+                  try {
+                      asegurarCanal(ctx);
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      Intent i = new Intent(ctx, MainActivity.class);
+                      i.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                      PendingIntent pi = PendingIntent.getActivity(ctx, 0, i, PendingIntent.FLAG_IMMUTABLE);
+                      android.app.Notification.Builder b;
+                      if (Build.VERSION.SDK_INT >= 26) {
+                          b = new android.app.Notification.Builder(ctx, "grupo4");
+                      } else {
+                          b = new android.app.Notification.Builder(ctx);
+                      }
+                      b.setSmallIcon(android.R.drawable.ic_dialog_info)
+                       .setContentTitle(titulo)
+                       .setContentText(texto)
+                       .setStyle(new android.app.Notification.BigTextStyle().bigText(texto))
+                       .setContentIntent(pi)
+                       .setAutoCancel(true)
+                       .setVibrate(new long[]{0, 300, 150, 300});
+                      nm.notify((int) (System.currentTimeMillis() % 10000), b.build());
+                  } catch (Exception e) {
                   }
               }
           }
           EOF
 
-      - name: Compilar APK v2.5
+      - name: Compilar APK Grupo4 v1.1
         run: gradle assembleDebug --no-daemon
 
-      - name: Publicar APK v2.5 en Releases
+      - name: Publicar APK Grupo4 v1.1 en Releases
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v2.5.${{ github.run_number }}
-          name: VuelosTracker APK v2.5 (ETA corregida)
+          tag_name: grupo4-v1.1.${{ github.run_number }}
+          name: Grupo4 Privado APK v1.1 (AES + segundo plano)
           files: app/build/outputs/apk/debug/app-debug.apk
