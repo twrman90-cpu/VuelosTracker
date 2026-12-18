@@ -1,4 +1,4 @@
-name: Compilar APK v2.4
+name: Compilar APK v2.5
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: Crear archivos del proyecto Android v2.4
+      - name: Crear archivos del proyecto Android v2.5
         run: |
           mkdir -p app/src/main/java/com/example/vuelostracker
           mkdir -p app/src/main/res/layout
@@ -70,8 +70,8 @@ jobs:
                   applicationId "com.example.vuelostracker"
                   minSdk 24
                   targetSdk 34
-                  versionCode 6
-                  versionName "2.4"
+                  versionCode 7
+                  versionName "2.5"
               }
           }
           EOF
@@ -274,8 +274,10 @@ jobs:
           import java.text.SimpleDateFormat;
           import java.util.ArrayList;
           import java.util.Date;
+          import java.util.HashMap;
           import java.util.List;
           import java.util.Locale;
+          import java.util.Map;
           import java.util.regex.Matcher;
           import java.util.regex.Pattern;
           import java.util.zip.GZIPInputStream;
@@ -287,6 +289,7 @@ jobs:
               TextView tvStatus;
               LinearLayout llFlights;
               SharedPreferences prefs;
+              private static final Map<String, JSONObject> routeCache = new HashMap<String, JSONObject>();
 
               public static class FlightInfo {
                   public String flight;
@@ -562,7 +565,7 @@ jobs:
                   conn.setConnectTimeout(15000);
                   conn.setReadTimeout(20000);
                   conn.setRequestProperty("Accept", "application/json");
-                  conn.setRequestProperty("User-Agent", "VuelosTracker/2.4 (Android)");
+                  conn.setRequestProperty("User-Agent", "VuelosTracker/2.5 (Android)");
                   int code = conn.getResponseCode();
                   if (code != 200) {
                       throw new Exception("HTTP " + code);
@@ -591,13 +594,28 @@ jobs:
               }
 
               private static JSONObject obtenerRuta(String callsign) {
+                  if (callsign == null) return null;
+                  String cs = callsign.trim().toUpperCase(Locale.US);
+                  if (cs.isEmpty()) return null;
+                  if (routeCache.containsKey(cs)) return routeCache.get(cs);
+
+                  JSONObject flightroute = null;
                   try {
-                      String resp = httpGet("https://api.adsbdb.com/v0/callsign/" + callsign);
+                      String resp = httpGet("https://api.adsbdb.com/v0/callsign/" + cs);
                       JSONObject json = new JSONObject(resp);
-                      return json.optJSONObject("response");
+                      Object responseObj = json.opt("response");
+                      if (responseObj instanceof JSONObject) {
+                          JSONObject respJson = (JSONObject) responseObj;
+                          JSONObject fr = respJson.optJSONObject("flightroute");
+                          if (fr != null) {
+                              flightroute = fr;
+                          }
+                      }
                   } catch (Exception e) {
-                      return null;
+                      flightroute = null;
                   }
+                  routeCache.put(cs, flightroute);
+                  return flightroute;
               }
 
               private static FlightInfo parsearAvion(JSONObject ac, String vueloBuscado) {
@@ -630,6 +648,8 @@ jobs:
                   double vrateFtMin = ac.optDouble("baro_rate", Double.NaN);
                   double seenPos = ac.optDouble("seen_pos", Double.NaN);
 
+                  JSONObject fr = obtenerRuta(fi.callsign);
+
                   StringBuilder sb = new StringBuilder();
                   if (!operador.isEmpty()) sb.append("Operador: ").append(operador).append("\n");
                   sb.append("Indicativo: ").append(fi.callsign).append("\n");
@@ -644,6 +664,7 @@ jobs:
                   } else {
                       sb.append("Altitud: Sin datos\n");
                   }
+
                   if (!Double.isNaN(gsKts)) {
                       sb.append("Velocidad: ").append(String.format(Locale.US, "%.0f kts (%.0f km/h)", gsKts, gsKts * 1.852)).append("\n");
                   } else {
@@ -660,31 +681,48 @@ jobs:
                   } else {
                       sb.append("Posición: Sin datos\n");
                   }
-                  if (!Double.isNaN(seenPos)) {
-                      sb.append("Actualizado hace: ").append(String.format(Locale.US, "%.0f s", seenPos)).append("\n");
-                  }
 
-                  if (!enTierra && !Double.isNaN(lat) && !Double.isNaN(lon) && !Double.isNaN(gsKts) && gsKts > 50) {
-                      JSONObject ruta = obtenerRuta(fi.callsign);
-                      if (ruta != null) {
-                          JSONObject dest = ruta.optJSONObject("destination");
-                          if (dest != null) {
-                              double dLat = dest.optDouble("latitude", Double.NaN);
-                              double dLon = dest.optDouble("longitude", Double.NaN);
-                              if (!Double.isNaN(dLat) && !Double.isNaN(dLon)) {
-                                  double distM = distanciaOrtodromica(lat, lon, dLat, dLon);
-                                  double velMs = gsKts * 0.514444;
+                  String etaLine = "Estimado de llegada: Sin datos de ruta";
+                  if (fr != null) {
+                      JSONObject orig = fr.optJSONObject("origin");
+                      JSONObject dest = fr.optJSONObject("destination");
+                      String origCode = orig != null ? orig.optString("iata_code", orig.optString("icao_code", "?")) : "?";
+                      String destCode = dest != null ? dest.optString("iata_code", dest.optString("icao_code", "?")) : "?";
+                      String destName = dest != null ? dest.optString("name", "") : "";
+                      if (dest != null || orig != null) {
+                          sb.append("Ruta: ").append(origCode).append(" → ").append(destCode);
+                          if (!destName.isEmpty()) sb.append(" (").append(destName).append(")");
+                          sb.append("\n");
+                      }
+                      if (enTierra) {
+                          etaLine = "Estimado de llegada: En tierra";
+                      } else if (dest != null && !Double.isNaN(lat) && !Double.isNaN(lon) && !Double.isNaN(gsKts) && gsKts > 50) {
+                          double dLat = dest.optDouble("latitude", Double.NaN);
+                          double dLon = dest.optDouble("longitude", Double.NaN);
+                          if (!Double.isNaN(dLat) && !Double.isNaN(dLon)) {
+                              double distM = distanciaOrtodromica(lat, lon, dLat, dLon);
+                              double distKm = distM / 1000.0;
+                              double velMs = gsKts * 0.514444;
+                              if (velMs > 10) {
                                   double seg = distM / velMs;
                                   int horas = (int) (seg / 3600);
                                   int mins = (int) ((seg % 3600) / 60);
-                                  String etaStr = String.format(Locale.US, "%dh %02dm", horas, mins);
-                                  sb.append("ETA aprox: ").append(etaStr).append("\n");
-                                  fi.eta = etaStr;
+                                  long etaMillis = System.currentTimeMillis() + (long) (seg * 1000);
+                                  String etaHora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(etaMillis));
+                                  etaLine = String.format(Locale.US,
+                                          "Estimado de llegada: %s (en %dh %02dm)\nDistancia restante: %.0f km",
+                                          etaHora, horas, mins, distKm);
                               }
                           }
                       }
                   }
+                  sb.append(etaLine).append("\n");
 
+                  if (!Double.isNaN(seenPos)) {
+                      sb.append("Actualizado hace: ").append(String.format(Locale.US, "%.0f s", seenPos)).append("\n");
+                  }
+
+                  fi.eta = etaLine;
                   fi.extra = sb.toString().trim();
                   fi.rawSummary = fi.extra;
                   return fi;
@@ -946,12 +984,12 @@ jobs:
           }
           EOF
 
-      - name: Compilar APK v2.4
+      - name: Compilar APK v2.5
         run: gradle assembleDebug --no-daemon
 
-      - name: Publicar APK v2.4 en Releases
+      - name: Publicar APK v2.5 en Releases
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: v2.4.${{ github.run_number }}
-          name: VuelosTracker APK v2.4 (futurista + ETA)
+          tag_name: v2.5.${{ github.run_number }}
+          name: VuelosTracker APK v2.5 (ETA corregida)
           files: app/build/outputs/apk/debug/app-debug.apk
