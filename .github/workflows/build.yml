@@ -1,4 +1,4 @@
-name: Compilar APK Grupo4 v1.1
+name: Compilar APK Grupo4 v1.2
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
         with:
           gradle-version: '8.2'
 
-      - name: Crear archivos del proyecto Grupo4 v1.1
+      - name: Crear archivos del proyecto Grupo4 v1.2
         run: |
           mkdir -p app/src/main/java/com/example/grupo4chat
           mkdir -p app/src/main/res/layout
@@ -70,8 +70,8 @@ jobs:
                   applicationId "com.example.grupo4chat"
                   minSdk 24
                   targetSdk 34
-                  versionCode 2
-                  versionName "1.1"
+                  versionCode 3
+                  versionName "1.2"
               }
           }
           EOF
@@ -285,7 +285,7 @@ jobs:
                       android:id="@+id/btnEmerg"
                       android:layout_width="match_parent"
                       android:layout_height="wrap_content"
-                      android:text="🆘 EMERGENCIA (AVISO + GPS)"
+                      android:text="🆘 EMERGENCIA (INTERNET + SMS)"
                       android:backgroundTint="#7F1D1D"
                       android:textColor="#FECACA"
                       android:layout_marginBottom="10dp"/>
@@ -447,9 +447,7 @@ jobs:
 
           import android.content.Context;
           import android.content.SharedPreferences;
-          import android.os.Build;
 
-          import org.json.JSONArray;
           import org.json.JSONObject;
 
           import java.io.BufferedReader;
@@ -552,7 +550,7 @@ jobs:
                               long ts = m.optLong("ts", tSec * 1000L);
                               String hora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ts));
                               if (!msg.isEmpty()) {
-                                  MainActivity.guardarMensaje(ctx, u, msg, hora, false);
+                                  MainActivity.guardarMensaje(ctx, u, msg, hora, false, mid);
                                   MainActivity.notificar(ctx, "Grupo4 · " + u, msg);
                                   changed = true;
                               }
@@ -641,9 +639,10 @@ jobs:
                           String u = m.optString("u", "SMS");
                           String msg = m.optString("m", "");
                           long ts = m.optLong("ts", System.currentTimeMillis());
+                          String mid = m.optString("mid", "");
                           String hora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ts));
                           if (!msg.isEmpty()) {
-                              MainActivity.guardarMensaje(context, u + " (SMS)", msg, hora, true);
+                              MainActivity.guardarMensaje(context, u + " (SMS)", msg, hora, true, mid);
                               MainActivity.notificar(context, "SMS Grupo4 · " + u, msg);
                           }
                       }
@@ -848,7 +847,7 @@ jobs:
                       public void onClick(View v) {
                           String txt = editMsg.getText().toString().trim();
                           if (txt.isEmpty()) return;
-                          enviarMensaje(txt, false, false);
+                          enviarMensaje(txt, false, false, false);
                           editMsg.setText("");
                       }
                   });
@@ -861,7 +860,7 @@ jobs:
                               Toast.makeText(MainActivity.this, "Escribe un mensaje", Toast.LENGTH_SHORT).show();
                               return;
                           }
-                          enviarMensaje(txt, true, false);
+                          enviarMensaje(txt, false, true, false);
                           editMsg.setText("");
                       }
                   });
@@ -869,31 +868,31 @@ jobs:
                   btnListo.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
-                          enviarMensaje("✅ Listo / terminado", false, false);
+                          enviarMensaje("✅ Listo / terminado", false, false, false);
                       }
                   });
                   btnCamino.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
-                          enviarMensaje("🚗 Voy en camino", false, false);
+                          enviarMensaje("🚗 Voy en camino", false, false, false);
                       }
                   });
                   btnUbi.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
-                          enviarMensaje("📍 Mi ubicación actual", false, true);
+                          enviarMensaje("📍 Mi ubicación actual", false, false, true);
                       }
                   });
                   btnProblema.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
-                          enviarMensaje("⚠️ Atención / problema en el trabajo", false, true);
+                          enviarMensaje("⚠️ Atención / problema en el trabajo", false, false, true);
                       }
                   });
                   btnEmerg.setOnClickListener(new View.OnClickListener() {
                       @Override
                       public void onClick(View v) {
-                          enviarMensaje("🆘 EMERGENCIA", true, true);
+                          enviarMensaje("🆘 EMERGENCIA", true, true, true);
                       }
                   });
                   btnLimpiar.setOnClickListener(new View.OnClickListener() {
@@ -980,55 +979,101 @@ jobs:
                   return "";
               }
 
-              private void enviarMensaje(String texto, boolean forzarSms, boolean conUbicacion) {
-                  String alias = prefs.getString("alias", "Anon");
-                  String secret = prefs.getString("secret", "");
-                  String phones = prefs.getString("phones", "");
+              private void enviarMensaje(final String texto, final boolean siempreSms, final boolean soloSms, boolean conUbicacion) {
+                  final String alias = prefs.getString("alias", "Anon");
+                  final String secret = prefs.getString("secret", "");
+                  final String phones = prefs.getString("phones", "");
                   if (alias == null || alias.trim().isEmpty() || secret == null || secret.trim().isEmpty()) {
                       Toast.makeText(this, "Guarda primero tu alias y la clave secreta", Toast.LENGTH_SHORT).show();
                       return;
                   }
+
                   String finalText = texto;
                   if (conUbicacion) {
                       String ubi = obtenerUbicacionTexto();
                       if (!ubi.isEmpty()) finalText += ubi;
                   }
+                  final String textoFinal = finalText;
 
-                  long ts = System.currentTimeMillis();
-                  String hora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ts));
-                  String mid = ts + "-" + alias.hashCode() + "-" + (int)(Math.random() * 9000);
+                  final long ts = System.currentTimeMillis();
+                  final String hora = new SimpleDateFormat("HH:mm", Locale.US).format(new Date(ts));
+                  final String mid = ts + "-" + alias.hashCode() + "-" + (int)(Math.random() * 9000);
 
-                  if (!forzarSms) {
-                      boolean ok = NetHelper.publicarNtfy(secret, alias, finalText, ts, mid);
-                      if (ok) {
-                          guardarMensaje(this, alias, finalText, hora, false, mid);
-                          tvStatus.setText("> ENVIADO CIFRADO POR INTERNET (" + hora + ")");
-                          mostrarHistorial();
-                          return;
-                      } else {
-                          tvStatus.setText("> SIN INTERNET · INTENTANDO SMS CIFRADO...");
+                  tvStatus.setText("> ENVIANDO...");
+
+                  new Thread(new Runnable() {
+                      @Override
+                      public void run() {
+                          boolean internetOk = false;
+
+                          if (!soloSms) {
+                              internetOk = NetHelper.publicarNtfy(secret, alias, textoFinal, ts, mid);
+                          }
+
+                          if (internetOk) {
+                              guardarMensaje(MainActivity.this, alias + " 🌐", textoFinal, hora, false, mid);
+                              runOnUiThread(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      tvStatus.setText("> ENVIADO POR INTERNET CIFRADO (" + hora + ")");
+                                      mostrarHistorial();
+                                  }
+                              });
+                              if (!siempreSms) {
+                                  return;
+                              }
+                          }
+
+                          // Si soloSms es false y internet falló, o si es emergencia (siempreSms=true) o soloSms=true -> enviar SMS
+                          if (phones == null || phones.trim().isEmpty()) {
+                              if (!internetOk) {
+                                  runOnUiThread(new Runnable() {
+                                      @Override
+                                      public void run() {
+                                          tvStatus.setText("> SIN INTERNET Y SIN TELÉFONOS SMS");
+                                          Toast.makeText(MainActivity.this, "Sin internet y no hay teléfonos SMS guardados", Toast.LENGTH_LONG).show();
+                                      }
+                                  });
+                              }
+                              return;
+                          }
+
+                          boolean smsOk = enviarSmsATodos(secret, phones, alias, textoFinal, ts, mid);
+                          if (smsOk) {
+                              guardarMensaje(MainActivity.this, alias + " 📲 SMS", textoFinal, hora, true, mid);
+                              final boolean finalInternetOk = internetOk;
+                              runOnUiThread(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      if (finalInternetOk) {
+                                          tvStatus.setText("> ENVIADO INTERNET + SMS (" + hora + ")");
+                                      } else {
+                                          tvStatus.setText("> ENVIADO POR SMS CIFRADO (" + hora + ")");
+                                      }
+                                      mostrarHistorial();
+                                  }
+                              });
+                          } else {
+                              runOnUiThread(new Runnable() {
+                                  @Override
+                                  public void run() {
+                                      tvStatus.setText("> ERROR: REVISA PERMISO DE SMS");
+                                      Toast.makeText(MainActivity.this, "No se pudo enviar SMS. Revisa permisos.", Toast.LENGTH_LONG).show();
+                                  }
+                              });
+                          }
                       }
-                  }
-
-                  if (phones == null || phones.trim().isEmpty()) {
-                      Toast.makeText(this, "Sin internet y no hay teléfonos SMS guardados", Toast.LENGTH_LONG).show();
-                      return;
-                  }
-
-                  boolean smsOk = enviarSmsATodos(secret, phones, alias, finalText, ts, mid);
-                  if (smsOk) {
-                      guardarMensaje(this, alias + " (SMS)", finalText, hora, true, mid);
-                      tvStatus.setText("> ENVIADO CIFRADO POR SMS (" + hora + ")");
-                      mostrarHistorial();
-                  } else {
-                      tvStatus.setText("> ERROR: REVISA PERMISO DE SMS");
-                      Toast.makeText(this, "No se pudo enviar SMS. Revisa permisos.", Toast.LENGTH_LONG).show();
-                  }
+                  }).start();
               }
 
               private boolean enviarSmsATodos(String secret, String phones, String alias, String texto, long ts, String mid) {
                   if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.SEND_SMS) != PackageManager.PERMISSION_GRANTED) {
-                      requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 101);
+                      runOnUiThread(new Runnable() {
+                          @Override
+                          public void run() {
+                              requestPermissions(new String[]{Manifest.permission.SEND_SMS}, 101);
+                          }
+                      });
                       return false;
                   }
                   try {
@@ -1170,8 +1215,7 @@ jobs:
                        .setContentText(texto)
                        .setStyle(new android.app.Notification.BigTextStyle().bigText(texto))
                        .setContentIntent(pi)
-                       .setAutoCancel(true)
-                       .setVibrate(new long[]{0, 300, 150, 300});
+                       .setAutoCancel(true);
                       nm.notify((int) (System.currentTimeMillis() % 10000), b.build());
                   } catch (Exception e) {
                   }
@@ -1179,12 +1223,12 @@ jobs:
           }
           EOF
 
-      - name: Compilar APK Grupo4 v1.1
+      - name: Compilar APK Grupo4 v1.2
         run: gradle assembleDebug --no-daemon
 
-      - name: Publicar APK Grupo4 v1.1 en Releases
+      - name: Publicar APK Grupo4 v1.2 en Releases
         uses: softprops/action-gh-release@v1
         with:
-          tag_name: grupo4-v1.1.${{ github.run_number }}
-          name: Grupo4 Privado APK v1.1 (AES + segundo plano)
+          tag_name: grupo4-v1.2.${{ github.run_number }}
+          name: Grupo4 Privado APK v1.2 (envío corregido)
           files: app/build/outputs/apk/debug/app-debug.apk
